@@ -796,12 +796,14 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
     var days = []; for (var i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5 + 3 * 36e5).toISOString().slice(0, 10));
     var max = Math.max.apply(null, days.map(function (d) { return dm[d] || 0; }).concat([1]));
     var bars = days.map(function (d) { var v = dm[d] || 0; return '<div title="' + d + ': ' + v + ' لعبة">' + (v ? '<i style="height:' + (v / max * 100) + '%;background:#12897F"></i>' : '') + '</div>'; }).join('');
-    var st = { lobby: 'بانتظار اللاعبين', play: 'يكتبون', review: 'تصحيح', score: 'بين الجولات', done: 'انتهت' };
+    var st = { lobby: 'بانتظار اللاعبين', play: 'يلعبون', review: 'تصحيح', score: 'بين الجولات', reveal: 'يلعبون', done: 'انتهت' };
+    var kn = h.kinds || {}, kinds = [['race', '⚡ سباق الحروف'], ['word', '🧩 كلمة السر'], ['emoji', '🎭 الإيموجي'], ['harf', '📝 إنسان حيوان']].map(function (k) { return k[1] + ' ' + fmt(kn[k[0]] || 0); }).join(' · ');
     el.innerHTML = '<div class="m4">' + stat(h.games, 'لعبة') + stat(h.players, 'لاعب') + stat(h.liveGames, 'شغالة الحين') + stat(h.online, 'متصل الآن') + '</div>' +
       '<div class="kv"><span>اليوم</span><b>' + fmt(h.gamesToday) + ' لعبة · ' + fmt(h.playersToday) + ' لاعب</b></div>' +
       '<div class="kv"><span>هالأسبوع</span><b>' + fmt(h.gamesWeek) + ' لعبة · معدل ' + h.avgPlayers + ' لاعب باللعبة</b></div>' +
       '<div class="kv"><span>الجولات</span><b>' + fmt(h.rounds) + ' جولة · ' + fmt(h.finished) + ' لعبة كمّلت للنهاية</b></div>' +
-      '<div class="kv"><span>ملفي والقروبات</span><b>' + fmt(h.profiles) + ' ملف · ' + fmt(h.groups) + ' قروب (' + fmt(h.inGroups) + ' فرد) · ' + fmt(h.paper) + ' لعبة ورقة</b></div>' +
+      (h.kinds ? '<div class="kv"><span>حسب اللعبة</span><b>' + kinds + '</b></div>' : '') +
+      '<div class="kv"><span>ملفي والقروبات</span><b>' + fmt(h.profiles) + ' ملف · ' + fmt(h.groups) + ' قروب (' + fmt(h.inGroups) + ' فرد) · ' + fmt(h.paper) + ' محفوظة (ورقة ولحالك)</b></div>' +
       ((h.recent || []).length ? '<div class="kv" style="display:block"><span>آخر الألعاب</span>' + h.recent.slice(0, 6).map(function (g) {
         return '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px"><span>#' + g.id + ' · ' + esc(g.name) + '</span><b style="font-weight:600">' + g.players + ' لاعب · ' + (st[g.status] || g.status) + ' · ' + ago(g.updated, Date.now()) + '</b></div>';
       }).join('') + '</div>' : '') +
