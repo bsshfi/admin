@@ -742,7 +742,7 @@ function okEndpoint(env, u) {
 /* ---------- قاعدة البيانات ---------- */
 /* الجداول: تُنشأ وتُرقّى مرة واحدة لكل رقم مخطط. أول طلب بعد تشغيل الخادم يقرأ رقم المخطط بسطر واحد
    بدل ~٢٠ أمر، ولا يعيد الإنشاء إلا إذا ارتفع SCHEMA. ارفع الرقم مع أي جدول أو عمود جديد هنا. */
-const SCHEMA = 2;
+const SCHEMA = 3;
 let ready = false;
 async function init(env) {
   if (ready) return;
@@ -762,6 +762,16 @@ async function init(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS devices_last ON devices (last)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS days (day TEXT NOT NULL, app TEXT NOT NULL, dev TEXT NOT NULL, opens INTEGER DEFAULT 0, PRIMARY KEY (day, app, dev))').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS pages (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER DEFAULT 0, PRIMARY KEY (day, path))').run();
+  // نسخة التطبيق (ch): web متصفح · pwa الشاشة الرئيسية · apk أندرويد مباشر · play Google Play · ios App Store
+  // hb = كل كم ثانية يرسل الجهاز نبضة (عشان «متصل الآن» يكون دقيق)، away = قفل التطبيق أو طلع منه
+  const dcols = (await env.DB.prepare('PRAGMA table_info(devices)').all()).results.map(r => r.name);
+  if (!dcols.includes('ch')) await env.DB.prepare('ALTER TABLE devices ADD COLUMN ch TEXT').run();
+  if (!dcols.includes('build')) await env.DB.prepare('ALTER TABLE devices ADD COLUMN build TEXT').run();
+  if (!dcols.includes('hb')) await env.DB.prepare('ALTER TABLE devices ADD COLUMN hb INTEGER DEFAULT 0').run();
+  if (!dcols.includes('away')) await env.DB.prepare('ALTER TABLE devices ADD COLUMN away INTEGER DEFAULT 0').run();
+  if (!dcols.includes('osv')) await env.DB.prepare('ALTER TABLE devices ADD COLUMN osv TEXT').run();
+  // النشاط بالساعة (لرسم آخر ٤٨ ساعة): جهاز واحد مرة وحدة لكل ساعة
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS hours (h TEXT NOT NULL, app TEXT NOT NULL, dev TEXT NOT NULL, ch TEXT, PRIMARY KEY (h, app, dev))').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS sched (n INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, at INTEGER NOT NULL, apps TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'wait\', result TEXT, done INTEGER)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS sched_at ON sched (status, at)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS appcfg (app TEXT PRIMARY KEY, v TEXT NOT NULL, updated INTEGER)').run();
@@ -800,6 +810,11 @@ async function handle(req, env) {
     if (!env.ADMIN_KEY) return json({ error: 'no-key' }, 503);
     { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
     return adminRoute(req, url, env);
+  }
+  if (req.method === 'GET' && url.pathname === '/live') {
+    if (!env.ADMIN_KEY) return json({ error: 'no-key' }, 503);
+    { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
+    return json(await live(env));
   }
   if (req.method === 'GET' && url.pathname === '/analytics') {
     if (!env.ADMIN_KEY) return json({ error: 'no-key' }, 503);
@@ -864,28 +879,55 @@ async function queueBroadcast(env, body) {
 const STAT_APPS = ['site', 'sahm', 'falaq', 'khuta', 'siraj', 'nabd', 'harf'];
 const ONLINE_MS = 150e3;                                     // متصل الآن = آخر نبضة خلال دقيقتين ونص
 const ryDay = t => new Date(t + 3 * 36e5).toISOString().slice(0, 10);   // اليوم بتوقيت الرياض
+const CHANNELS = ['web', 'pwa', 'apk', 'play', 'ios'];
+const ryHour = t => new Date(t + 3 * 36e5).toISOString().slice(0, 13);   // الساعة بتوقيت الرياض
+// متصل الآن: آخر نبضة خلال ضعفين ونص من فترة النبض (٣٠ ث ← ٧٥ ث). الأجهزة القديمة (بدون hb) دقيقتين ونص.
+const onlineSql = (now) => `(away = 0 AND last >= ${now} - (CASE WHEN hb > 0 THEN hb * 2500 ELSE ${ONLINE_MS} END))`;
 async function hit(env, b) {
   const app = String(b.app || ''), dev = String(b.dev || '');
   if (!/^[a-z]{2,16}$/.test(app) || !/^[a-z0-9]{8,32}$/.test(dev)) return { ok: false };   // أي تطبيق جديد ينقبل بدون تعديل الخادم
-  const now = Date.now(), day = ryDay(now), open = b.ev === 'open' ? 1 : 0;
-  const inst = b.inst ? 1 : 0;
+  const now = Date.now(), day = ryDay(now), ev = ['open', 'beat', 'bye'].includes(b.ev) ? b.ev : 'beat', open = ev === 'open' ? 1 : 0;
   const plat = ['ios', 'android', 'desktop'].includes(b.plat) ? b.plat : 'other';
-  const ver = String(b.ver || '').slice(0, 12), lang = b.lang === 'en' ? 'en' : 'ar';
-  const st = [env.DB.prepare("INSERT INTO devices (app, dev, first, last, inst, plat, ver, lang, opens) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(app, dev) DO UPDATE SET last = ?3, inst = MAX(inst, ?4), plat = ?5, ver = CASE WHEN ?6 <> '' THEN ?6 ELSE ver END, lang = ?7, opens = opens + ?8")
-    .bind(app, dev, now, inst, plat, ver, lang, open)];
+  // التطبيقات القديمة ما ترسل ch: نستنتجها من «مثبّت على الشاشة»
+  const ch = CHANNELS.includes(b.ch) ? b.ch : (b.inst ? 'pwa' : 'web');
+  const inst = ch === 'web' ? (b.inst ? 1 : 0) : 1;
+  const ver = String(b.ver || '').slice(0, 16), build = String(b.build || '').replace(/[^0-9a-z.+-]/gi, '').slice(0, 12), lang = b.lang === 'en' ? 'en' : 'ar';
+  const osv = String(b.osv || '').replace(/[^0-9a-z. _-]/gi, '').slice(0, 16);
+  const hb = Math.max(0, Math.min(300, parseInt(b.hb, 10) || 0)), away = ev === 'bye' ? 1 : 0;
+  const st = [env.DB.prepare("INSERT INTO devices (app, dev, first, last, inst, plat, ver, lang, opens, ch, build, hb, away, osv) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13) ON CONFLICT(app, dev) DO UPDATE SET last = ?3, inst = MAX(inst, ?4), plat = ?5, ver = CASE WHEN ?6 <> '' THEN ?6 ELSE ver END, lang = ?7, opens = opens + ?8, ch = ?9, build = CASE WHEN ?10 <> '' THEN ?10 ELSE build END, hb = ?11, away = ?12, osv = CASE WHEN ?13 <> '' THEN ?13 ELSE osv END")
+    .bind(app, dev, now, inst, plat, ver, lang, open, ch, build, hb, away, osv)];
+  if (!away) st.push(env.DB.prepare('INSERT OR IGNORE INTO hours (h, app, dev, ch) VALUES (?, ?, ?, ?)').bind(ryHour(now), app, dev, ch));
   if (open) {
     st.push(env.DB.prepare('INSERT INTO days (day, app, dev, opens) VALUES (?, ?, ?, 1) ON CONFLICT(day, app, dev) DO UPDATE SET opens = opens + 1').bind(day, app, dev));
     const path = app === 'site' ? String(b.path || '/').replace(/[?#].*$/, '').slice(0, 60) : '';
     if (path) st.push(env.DB.prepare('INSERT INTO pages (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1').bind(day, path));
   }
   await env.DB.batch(st);
-  return { ok: true };
+  return { ok: true, hb: 30 };
+}
+
+/* ---------- مباشر: كل شي عن التطبيقات في طلب واحد سريع (لوحة الإدارة تحدّثه كل ١٠ ثواني) ---------- */
+async function live(env) {
+  const now = Date.now(), today = ryDay(now), startToday = Date.parse(today + 'T00:00:00+03:00');
+  const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then(r => r.results || []);
+  const ON = onlineSql(now);
+  const CH = "COALESCE(ch, CASE WHEN inst = 1 THEN 'pwa' ELSE 'web' END)";
+  const [byCh, byPlat, vers, recent, hours, subs, todayCh] = await Promise.all([
+    q(`SELECT app, ${CH} ch, COUNT(*) total, SUM(${ON}) online, SUM(last >= ?) d1, SUM(last >= ?) d7, SUM(last >= ?) d30, SUM(first >= ?) new_today, SUM(opens) opens, MAX(last) last FROM devices GROUP BY app, ${CH}`, now - 864e5, now - 7 * 864e5, now - 30 * 864e5, startToday),
+    q(`SELECT app, plat, COUNT(*) total, SUM(${ON}) online FROM devices GROUP BY app, plat`),
+    q(`SELECT app, ${CH} ch, ver, MAX(build) build, COUNT(*) n, SUM(${ON}) online FROM devices WHERE ver <> '' AND last >= ? GROUP BY app, ${CH}, ver ORDER BY n DESC`, now - 30 * 864e5),
+    q(`SELECT app, ${CH} ch, plat, osv, ver, build, lang, first, last, opens, ${ON} online FROM devices ORDER BY last DESC LIMIT 40`),
+    q('SELECT h, app, COUNT(*) n FROM hours WHERE h >= ? GROUP BY h, app ORDER BY h', ryHour(now - 47 * 36e5)),
+    q('SELECT app, COUNT(*) n FROM subs GROUP BY app'),
+    q(`SELECT d.app, ${CH.replace(/(ch|inst)/g, 'v.$1')} ch, COUNT(*) n FROM days d JOIN devices v ON v.app = d.app AND v.dev = d.dev WHERE d.day = ? GROUP BY d.app, 2`, today)
+  ]);
+  return { now, today, hour: ryHour(now), online_ms: ONLINE_MS, apps: STAT_APPS, channels: CHANNELS, byCh, byPlat, vers, recent, hours, subs, todayCh };
 }
 async function analytics(env) {
   const now = Date.now(), today = ryDay(now), d = n => ryDay(now - n * DAY);
   const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then(r => r.results || []);
   const [totals, active, plat, ver, series, pages, recent, subs, fresh] = await Promise.all([
-    q('SELECT app, COUNT(*) total, SUM(inst) inst, SUM(last >= ?) online, SUM(first >= ?) new_today, SUM(opens) opens FROM devices GROUP BY app', now - ONLINE_MS, Date.parse(today + 'T00:00:00+03:00')),
+    q(`SELECT app, COUNT(*) total, SUM(inst) inst, SUM(${onlineSql(now)}) online, SUM(first >= ?) new_today, SUM(opens) opens FROM devices GROUP BY app`, Date.parse(today + 'T00:00:00+03:00')),
     q('SELECT app, COUNT(DISTINCT CASE WHEN day = ? THEN dev END) today, COUNT(DISTINCT CASE WHEN day >= ? THEN dev END) d7, COUNT(DISTINCT dev) d30 FROM days WHERE day >= ? GROUP BY app', today, d(6), d(29)),
     q('SELECT app, plat, COUNT(*) n, SUM(inst) inst FROM devices GROUP BY app, plat'),
     q("SELECT app, ver, COUNT(*) n FROM devices WHERE ver <> '' AND last >= ? GROUP BY app, ver ORDER BY n DESC", now - 30 * DAY),
