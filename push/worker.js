@@ -1185,10 +1185,10 @@ async function pub(env) {
   const cache = caches.default, key = new Request('https://push.wamdarc.local/pub');
   const hit_ = await cache.match(key); if (hit_) return hit_;
   const now = Date.now();
-  const rows = (await env.DB.prepare(`SELECT app, COUNT(*) total, SUM(${onlineSql(now)}) online, SUM(last >= ?) d30 FROM devices WHERE app <> 'site' GROUP BY app`).bind(now - 30 * DAY).all()).results || [];
-  const apps = {}; let total = 0, online = 0, d30 = 0;
-  rows.forEach(r => { apps[r.app] = { devices: r.total, online: r.online || 0 }; total += r.total; online += r.online || 0; d30 += r.d30 || 0; });
-  const res = new Response(JSON.stringify({ at: now, devices: total, active30: d30, online, apps }), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }, CORS) });
+  const rows = (await env.DB.prepare(`SELECT app, COUNT(*) total, SUM(${onlineSql(now)}) online, SUM(last >= ?) d30, SUM(opens) opens FROM devices WHERE app <> 'site' GROUP BY app`).bind(now - 30 * DAY).all()).results || [];
+  const apps = {}; let total = 0, online = 0, d30 = 0, opens = 0;
+  rows.forEach(r => { apps[r.app] = { devices: r.total, online: r.online || 0, opens: r.opens || 0 }; total += r.total; online += r.online || 0; d30 += r.d30 || 0; opens += r.opens || 0; });
+  const res = new Response(JSON.stringify({ at: now, devices: total, active30: d30, online, opens, apps }), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }, CORS) });
   await cache.put(key, res.clone());
   return res;
 }
