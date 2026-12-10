@@ -925,7 +925,7 @@ table.ret th,table.ret td{border-top:0}
         (a.id === 'site' ? '<div class="kv"><span>مرات الفتح خلال ' + rl + '</span><b>' + fmt(ac.opens) + '</b></div>' :
           '<div class="kv"><span>مثبّت على الشاشة</span><b>' + fmt(inst) + ' من ' + fmt(total) + ' (' + pct(inst, total) + '%)</b></div>' +
           '<div class="bar"><i style="width:' + pct(inst, total) + '%;background:' + a.color + '"></i></div>' +
-          '<div class="kv"><span>🔔 الإشعارات</span><b>' + fmt(subsP[a.id]) + (inst ? ' (' + pct(subsP[a.id] || 0, inst) + '% من المثبّتين)' : '') + '</b></div>') +
+          '<div class="kv"><span>🔔 الإشعارات</span><b>' + fmt(subsP[a.id]) + (inst && (subsP[a.id] || 0) <= inst ? ' (' + pct(subsP[a.id] || 0, inst) + '% من المثبّتين)' : '') + '</b></div>') +
         '<div class="kv"><span>يرجعون · خامل</span><b>' + pct(rt.back || 0, rt.n || 0) + '% · ' + fmt(t.dormant) + '</b></div>' +
         '<div class="kv"><span>الأجهزة</span><b>' + (pl.map(function (r) { return PL[r.plat] + ' ' + r.n; }).join(' · ') || '—') + '</b></div><div class="bar">' + bar + '</div>' +
         (latest ? '<div class="kv"><span>على آخر إصدار</span><b><span dir="ltr">v' + esc(latest.ver) + '</span> · ' + pct(latest.n, vTot) + '%</b></div>' : '') + '</div>';
@@ -1516,7 +1516,7 @@ table.ret th,table.ret td{border-top:0}
     var rows = APPS.map(function (a) {
       var r = (j.apps || {})[a.id] || {}, bld = r.build;
       var buildTxt = bld ? '<span class="tiny ' + (bld.result === 'success' ? 'okc' : bld.status !== 'completed' ? 'warnc' : 'badc') + '">' + (bld.status !== 'completed' ? 'يبني الآن…' : bld.result === 'success' ? 'آخر بناء نجح' : 'آخر بناء فشل') + ' · ' + ago(bld.at, now) + '</span>' : '';
-      var nat = function (k) { var f = r[k]; return (f ? stamp(f.build || f.tag, true, f.file, f.url) + '<span class="tiny">' + ago(f.at, now) + '</span>' : stamp('—', false)) + (r.seen && r.seen[k] ? '<div>' + seen(r.seen[k]) + '</div>' : ''); };
+      var nat = function (k) { var f = r[k]; return (f ? stamp(f.build || 'تجريبي', true, f.file, f.url) + '<span class="tiny">' + ago(f.at, now) + '</span>' : stamp('—', false)) + (r.seen && r.seen[k] ? '<div>' + seen(r.seen[k]) + '</div>' : ''); };
       return '<tr><th><span class="dot" style="background:' + a.color + '"></span>' + a.name + (buildTxt ? '<div>' + (bld.url ? '<a href="' + esc(bld.url) + '" target="_blank" rel="noopener">' + buildTxt + '</a>' : buildTxt) + '</div>' : '') + '</th>' +
         '<td>' + (r.web ? stamp(r.web, true) + '<span class="tiny">' + fmt(r.webUsers) + ' جهاز</span>' : stamp('—', false)) + '</td>' +
         '<td>' + nat('apk') + '</td><td>' + nat('play') + '</td><td>' + (r.seen && r.seen.ios ? seen(r.seen.ios) : stamp('—', false)) + '</td></tr>';

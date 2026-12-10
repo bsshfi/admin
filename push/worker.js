@@ -1257,7 +1257,7 @@ async function retention(env) {
 }
 
 /* ---------- الإصدارات: الويب من العدّاد، وأندرويد من إصدارات GitHub ---------- */
-const GH_APPS = { siraj: 'bsshfi/siraj', nabd: 'bsshfi/nabd' };
+const GH_APPS = { siraj: 'bsshfi/siraj', nabd: 'bsshfi/nabd', falaq: 'bsshfi/falaq' };
 async function releases(env, fresh) {
   const now = Date.now();
   if (!fresh) { const c = await env.DB.prepare("SELECT v FROM config WHERE k = 'rel_cache'").first(); if (c) { const o = JSON.parse(c.v); if (now - o.at < 10 * 60e3) return o; } }
@@ -1271,12 +1271,12 @@ async function releases(env, fresh) {
   const gh = async u => { const r = await fetch('https://api.github.com/repos/' + u, { headers: { 'User-Agent': 'wamdarc-admin', Accept: 'application/vnd.github+json' } }); return r.ok ? r.json() : null; };
   await Promise.all(Object.entries(GH_APPS).map(async ([app, repo]) => {
     try {
-      const [rels, runs] = await Promise.all([gh(repo + '/releases?per_page=10'), gh(repo + '/actions/runs?branch=flutter&per_page=1')]);
+      const [rels, runs] = await Promise.all([gh(repo + '/releases?per_page=40'), gh(repo + '/actions/runs?branch=flutter&per_page=1')]);
       (rels || []).forEach(r => {
         const asset = (r.assets || []).find(x => /\.(apk|aab)$/.test(x.name));
         if (!asset) return;
         const m = asset.name.match(/(\d+)\.(apk|aab)$/), info = { tag: r.tag_name, file: asset.name, url: asset.browser_download_url, build: m ? m[1] : null, at: Date.parse(asset.updated_at || r.published_at) };
-        if (r.tag_name === 'play-store') apps[app].play = info; else if (r.tag_name === 'android-test') apps[app].apk = info;
+        if (r.tag_name === 'play-store' && !apps[app].play) apps[app].play = info; else if (r.tag_name === 'android-test' && !apps[app].apk) apps[app].apk = info;
       });
       const run = runs && runs.workflow_runs && runs.workflow_runs[0];
       if (run) apps[app].build = { status: run.status, result: run.conclusion, at: Date.parse(run.updated_at), url: run.html_url, title: run.display_title };
