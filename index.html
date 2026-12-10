@@ -11,12 +11,12 @@
 if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) location.replace('https:' + location.href.slice(5));
 if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.style.display = 'none'; } }
 </script>
-<meta name="theme-color" content="#F6F5FC" id="tc">
-<script>(function(){var m='day';try{m=localStorage.getItem('wa-admin-theme')==='night'?'night':'day'}catch(e){}document.documentElement.dataset.d=m;if(m==='night')document.getElementById('tc').content='#120C33'})();</script>
+<meta name="theme-color" content="#F7F3EA" id="tc">
+<script>(function(){var m='day';try{m=localStorage.getItem('wa-admin-theme')==='night'?'night':'day'}catch(e){}document.documentElement.dataset.d=m;if(m==='night')document.getElementById('tc').content='#16131D'})();</script>
 <title>لوحة الإدارة | ومض آرك</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
 <style>
 /* لوحة إدارة ومض آرك — نفس هوية wamdarc.com: نهار (افتراضي) وليل */
 :root{--ar:'Readex Pro',-apple-system,'SF Arabic',system-ui,sans-serif;--en:'Montserrat','Readex Pro',sans-serif;--grad:linear-gradient(120deg,#5A2CD8 0%,#9B52D8 52%,#FF8A2A 100%)}
@@ -380,6 +380,101 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
   .lv-apps{grid-template-columns:1fr}
   .lv-now b{font-size:56px}
 }
+
+/* ================= تصميم ديسمبر ٢٠٢٦: ورق دافئ وبنفسجي الشعار (نفس wamdarc.com) ================= */
+:root{--mono:'DM Mono','Readex Pro',ui-monospace,monospace;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .42 -.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+html[data-d=day]{
+  --bg:#F7F3EA;--bg2:#F0EADC;--card:#FFFDF8;--card2:#F6F1E6;--field:#FFFFFF;--tile:#F8F4EB;--line:#E6DECD;--line2:#D6CBB4;
+  --text:#1D1638;--muted:#6A6378;--soft:#3A3352;--accent:#6A3DE8;--violet:#6A3DE8;--violetD:#43209F;--ok:#2E8B57;--bad:#C0392B;--warn:#A8650A;--ink:#1D1638;
+  --top:rgba(247,243,234,.88);--shadow:0 1px 2px rgba(40,30,20,.06),0 18px 40px -22px rgba(60,40,30,.30);--lift:0 1px 1px rgba(40,30,20,.08),-8px 18px 28px -14px rgba(60,40,30,.26);
+  --bar:#EDE6D6;--grid:#ECE5D5;--dowbar:#DCD0B9}
+html[data-d=night]{
+  --bg:#16131D;--bg2:#1C1826;--card:#221D2E;--card2:#2A2438;--field:#1B1724;--tile:rgba(255,255,255,.035);--line:rgba(235,225,255,.10);--line2:rgba(235,225,255,.20);
+  --text:#F4EFE6;--muted:#ACA4BA;--soft:#DCD5E6;--accent:#9067FF;--violet:#7B4BF0;--violetD:#4B23C8;--ok:#5FD39A;--bad:#FF7A6B;--warn:#FFB15C;--ink:#0F0C16;
+  --top:rgba(22,19,29,.86);--shadow:0 18px 40px -22px rgba(0,0,0,.6);--lift:0 1px 1px rgba(0,0,0,.3),-8px 18px 30px -14px rgba(0,0,0,.55);
+  --bar:rgba(255,255,255,.08);--grid:rgba(255,255,255,.06);--dowbar:rgba(255,255,255,.2)}
+body{background:var(--grain),var(--bg)}
+html[data-d=night] body{background:var(--bg);background-image:none}
+.mono,.pill{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+section{border:0;border-radius:16px;background:var(--grain),var(--card);box-shadow:var(--shadow),0 0 0 1px var(--line)}
+html[data-d=night] section{background:var(--card)}
+h2{color:var(--text);font-weight:600;font-size:16px}
+button{border-radius:10px;border:0;background:linear-gradient(var(--card),var(--card2));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+html[data-d=night] button{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px var(--line2),0 2px 0 rgba(0,0,0,.4)}
+button:hover{border-color:transparent;filter:brightness(1.02)}
+button:active{transform:translateY(2px)}
+.ghost{background:transparent;box-shadow:none}
+.ghost:hover{box-shadow:0 0 0 1px var(--line2)}
+html[data-d] .primary,html[data-d] .primary:hover{background:linear-gradient(#7B4BF0,#5A2CD8);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 1px var(--violetD),0 3px 0 var(--violetD),0 14px 26px -14px rgba(74,35,200,.75)}
+input[type=text],input[type=password],textarea,select,input[type=datetime-local]{border-radius:10px}
+.seg{background:var(--bg2);border:0;box-shadow:inset 0 2px 6px -2px rgba(40,30,20,.25)}
+.seg button{box-shadow:none;background:transparent}
+html[data-d] .seg button.on{background:var(--card);color:var(--text);box-shadow:0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+.chips button{border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+html[data-d] .chips button.on{background:color-mix(in srgb,var(--violet) 15%,var(--card));color:var(--text);box-shadow:0 0 0 1px var(--violet),0 2px 0 var(--violet)}
+.pill{border-radius:6px;background:var(--card);border-color:var(--line2)}
+.app,.tile{border-radius:12px}
+.ib{border-radius:10px}
+#logout{border-radius:10px}
+/* الدخول: ورقة على طاولة دافئة، وقوس الومضة رفيع */
+.larc path{stroke-width:5;opacity:1}
+.login::after{content:"";position:absolute;inset-inline-start:8%;top:-60px;width:56%;height:115%;z-index:-2;filter:blur(16px);transform:skewX(-27deg);transform-origin:100% 0;pointer-events:none;opacity:.9;
+  background:linear-gradient(90deg,#FFFBF0 0 47.5%,transparent 47.5% 52%,#FFFBF0 52%);-webkit-mask:linear-gradient(180deg,#000 0 21%,transparent 21% 24%,#000 24%);mask:linear-gradient(180deg,#000 0 21%,transparent 21% 24%,#000 24%)}
+html[data-d=night] .login::after{opacity:.05}
+html[data-d=night] .login::before{display:none}
+.lcard{border:0;border-radius:16px;background:var(--grain),var(--card);box-shadow:var(--lift),0 0 0 1px var(--line)}
+html[data-d=night] .lcard{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* التبويبات: قائمة جانبية في الكمبيوتر */
+.tabs{border:0;border-radius:14px;background:var(--grain),var(--card);box-shadow:var(--shadow),0 0 0 1px var(--line)}
+html[data-d] .tabs button,html[data-d] .seg button,html[data-d] .ghost{box-shadow:none;background:transparent}
+.tabs button{border-radius:10px;position:relative}
+html[data-d] .tabs button.on{background:color-mix(in srgb,var(--violet) 14%,var(--card));color:var(--text);box-shadow:0 0 0 1px color-mix(in srgb,var(--violet) 50%,transparent)}
+.tabs button.on svg{color:var(--violet)}
+.badge{font:500 11px var(--mono);font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--violet);color:#fff;display:inline-grid;place-items:center;margin-inline-start:4px}
+@media (min-width:1000px){
+  main{max-width:1320px}
+  #panel{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 22px;align-items:start}
+  #panel>*{grid-column:2}
+  #panel>.tabs{grid-column:1;grid-row:1 / span 40;flex-direction:column;position:sticky;top:76px;margin-top:14px;padding:8px;overflow:visible}
+  .tabs button{flex:none;justify-content:flex-start;padding:10px 12px;font-size:15px}
+  .tabs .badge{margin-inline-start:auto}
+}
+/* القطع المشتركة للتبويبات الجديدة */
+.empty{list-style:none;padding:26px 0;text-align:center;color:var(--muted)}
+.tagc{--c:#6A3DE8;font-size:12px;font-weight:500;padding:2px 9px;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--text);white-space:nowrap}
+.tagc.g{background:var(--bg2)}
+.btn2{display:inline-flex;align-items:center;font-size:13px;padding:6px 12px;border-radius:8px;text-decoration:none;color:var(--text);background:linear-gradient(var(--card),var(--card2));box-shadow:0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+.btn2.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.ibl,.erl{list-style:none;margin:12px 0 0;padding:0}
+.ib-it,.er-it{padding:14px 0;border-top:1px dashed var(--line2)}
+.ib-it.unseen{position:relative}
+.ib-it.unseen::before{content:"";position:absolute;inset-inline-start:-10px;top:22px;width:6px;height:6px;border-radius:50%;background:var(--violet)}
+.ib-it.done,.er-it.done{opacity:.6}
+.ib-hd,.er-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib-hd .sp,.er-hd .sp{flex:1}
+.ib-body{margin:8px 0 10px;white-space:pre-wrap;font-size:15px;line-height:1.75}
+.ib-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.er-msg{display:block;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--bg2);font:400 13px/1.6 var(--mono);text-align:left;overflow-wrap:anywhere}
+.er-src{margin-top:4px;text-align:left}
+.er-it pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);padding:10px;border-radius:8px;text-align:left}
+.cnt{font-size:16px}
+table.rel,table.ret{width:100%;border-collapse:collapse;font-size:14px}
+table.rel th,table.rel td,table.ret th,table.ret td{padding:12px 8px;border-top:1px dashed var(--line2);text-align:start;vertical-align:top}
+table.rel thead th,table.ret thead th{border-top:0;color:var(--muted);font-weight:500;font-size:12.5px}
+table.rel tbody th,table.ret tbody th{font-weight:600;white-space:nowrap}
+table .dot{display:inline-block;margin-inline-end:8px;vertical-align:middle}
+.stp{display:inline-block;font:500 12.5px var(--mono);padding:3px 8px;border-radius:6px;border:1.5px solid var(--violet);color:var(--violet);transform:rotate(-2deg);margin-inline-end:6px}
+.stp.off{border-color:var(--line2);color:var(--muted);transform:none}
+.okc{color:var(--ok)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+table.ret td.rc{text-align:center;border-radius:8px;background:color-mix(in srgb,var(--violet) calc(var(--v) * 85%),var(--card));color:var(--text)}
+table.ret td.rc b{display:block;font-size:15px}
+table.ret td.rc span{font-size:11px;color:var(--muted)}
+table.ret td.na{color:var(--muted);text-align:center}
+table.ret{border-collapse:separate;border-spacing:4px}
+table.ret th,table.ret td{border-top:0}
+@media (max-width:720px){table.rel{font-size:12.5px}table.rel th,table.rel td{padding:10px 4px}.rtbl{overflow-x:auto}}
 </style>
 </head>
 <body>
@@ -414,7 +509,7 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
   </section>
 
   <div id="panel" hidden>
-    <nav class="tabs" role="tablist"><button class="on" data-tab="live" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>مباشر</button><button data-tab="home" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>نظرة عامة</button><button data-tab="apps" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>التطبيقات</button><button data-tab="manage" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>إدارة التطبيقات</button><button data-tab="stats" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الإحصائيات</button><button data-tab="notif" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>الإشعارات</button><button data-tab="logs" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>السجلات</button></nav>
+    <nav class="tabs" role="tablist"><button class="on" data-tab="live" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>مباشر</button><button data-tab="home" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>نظرة عامة</button><button data-tab="apps" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>التطبيقات</button><button data-tab="inbox" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5l2.6-7.8A1.5 1.5 0 0 1 7.5 4.7h9a1.5 1.5 0 0 1 1.4 1l2.6 7.8V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/></svg>الرسائل<em class="badge" id="bdg-inbox" hidden></em></button><button data-tab="errors" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>الأخطاء<em class="badge" id="bdg-errors" hidden></em></button><button data-tab="releases" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>الإصدارات</button><button data-tab="retention" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/></svg>الاحتفاظ</button><button data-tab="manage" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>إدارة التطبيقات</button><button data-tab="stats" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الإحصائيات</button><button data-tab="notif" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>الإشعارات</button><button data-tab="logs" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>السجلات</button></nav>
     <div id="bkNag" class="setup" hidden style="margin-top:14px;cursor:pointer"></div>
 
     <div id="v-live">
@@ -443,6 +538,33 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
       <p class="note" style="text-align:center">«متصل الآن» = التطبيق مفتوح قدام المستخدم هالحين (نبضة كل ٣٠ ثانية، ويطلع أول ما يقفل التطبيق). الأجهزة اللي ما تحدّثت للنسخة الجديدة من العدّاد تُحسب بالطريقة القديمة (آخر دقيقتين ونص).</p>
     </div>
 
+
+    <div id="v-inbox" hidden>
+      <section><h2>صندوق الرسائل<span class="sp"></span><span class="tiny" id="ibCount"></span><button class="ghost" id="ibAll">تعليم الكل كمقروء</button><button class="ghost" id="ibRe">تحديث</button></h2>
+        <div class="chips" id="ibF"></div>
+        <ul class="ibl" id="ibList"><li class="note">يحمّل…</li></ul>
+        <p class="note">الرسائل تجي من نموذج التواصل في wamdarc.com ومركز المساعدة. الرد يكون من بريدك على عنوان المرسل.</p>
+      </section>
+    </div>
+    <div id="v-errors" hidden>
+      <section><h2>الأخطاء البرمجية (آخر ٣٠ يوم)<span class="sp"></span><button class="ghost" id="erAll">تعليم الكل كمحلول</button><button class="ghost" id="erRe">تحديث</button></h2>
+        <div class="chips" id="erF"></div>
+        <ul class="erl" id="erList"><li class="note">يحمّل…</li></ul>
+        <p class="note">نفس الخطأ يتجمّع في سطر واحد مع عدد المرات وعدد الأجهزة. يصل من عدّاد الاستخدام في التطبيقات والموقع، بدون أي بيانات من المستخدم.</p>
+      </section>
+    </div>
+    <div id="v-releases" hidden>
+      <section><h2>الإصدارات في كل نسخة<span class="sp"></span><span class="tiny" id="rlAt"></span><button class="ghost" id="rlRe">تحديث الآن</button></h2>
+        <div class="rtbl" id="rlTbl"><p class="note">يحمّل…</p></div>
+        <p class="note">الويب: أحدث إصدار وصل من المستخدمين آخر أسبوعين. APK وGoogle Play: آخر ملف في إصدارات GitHub، وتحته الإصدارات الموجودة فعلاً على أجهزة الناس.</p>
+      </section>
+    </div>
+    <div id="v-retention" hidden>
+      <section><h2>الاحتفاظ: كم رجع بعد أول استخدام<span class="sp"></span><button class="ghost" id="rtRe">تحديث</button></h2>
+        <div id="rtTbl"><p class="note">يحمّل…</p></div>
+        <p class="note">من جرّب التطبيق أول مرة خلال آخر ٧٥ يوم: <b>يوم</b> = رجع في اليوم التالي، <b>أسبوع</b> = رجع بين اليوم ٧ و١٣، <b>شهر</b> = رجع بين اليوم ٢٨ و٣٤. الخانة الفاضية يعني لسا ما مر وقت كافي.</p>
+      </section>
+    </div>
     <div id="v-home" hidden>
       <div class="hello"><div><h2 id="hiT">أهلاً باسل 👋</h2><p id="hiD" class="tiny"></p></div><span class="sp"></span><button class="ghost" id="homeRefresh">تحديث ↻</button></div>
       <div class="kpis hk" id="homeKpis"></div>
@@ -942,9 +1064,14 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
   $('#onlyLive').onchange = function () { if (ST.j) drawFeed(ST.j, ST.j.now); };
   $('#csv').onclick = exportCSV;
   var statsTimer = null;
+  var TABS = ['live', 'home', 'apps', 'inbox', 'errors', 'releases', 'retention', 'manage', 'stats', 'notif', 'logs'];
   function showTab(t) {
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['live', 'home', 'apps', 'manage', 'stats', 'notif', 'logs'].forEach(function (v) { $('#v-' + v).hidden = t !== v; });
+    TABS.forEach(function (v) { $('#v-' + v).hidden = t !== v; });
+    if (t === 'inbox') loadInbox();
+    if (t === 'errors') loadErrs();
+    if (t === 'releases') loadRel();
+    if (t === 'retention') loadRet();
     if (t === 'live') loadLive();
     if (t === 'manage') openManage();
     if (t === 'notif') loadSched();
@@ -1001,7 +1128,7 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
     }, function (e) { show($('#bkMsg'), 'bad', errText(e)); }).then(function () { btn.disabled = false; });
   };
   bkInfo();
-  try { var lt = localStorage.getItem('wamd-admin-tab'); if (['live', 'home', 'apps', 'manage', 'stats', 'notif', 'logs'].indexOf(lt) >= 0) showTab(lt); } catch (e) {}
+  try { var lt = localStorage.getItem('wamd-admin-tab'); if (TABS.indexOf(lt) >= 0) showTab(lt); } catch (e) {}
   setInterval(function () { if (!$('#panel').hidden && (!$('#v-stats').hidden || !$('#v-home').hidden) && document.visibilityState === 'visible') loadStats(); }, 30000);
 
   /* ---------- نظرة عامة + التطبيقات ---------- */
@@ -1305,6 +1432,121 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
   function appIcon(id) { return id === 'site' ? 'assets/favicon.svg' : 'https://wamdarc.com/assets/' + id + '/icon.webp'; }
   function appColor(id) { return id === 'site' ? '#9A94BC' : (BY[id] || {}).color || '#888'; }
   function vcmp(a, b) { a = String(a || '').split('.'); b = String(b || '').split('.'); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (parseInt(a[i], 10) || 0) - (parseInt(b[i], 10) || 0); if (d) return d; } return 0; }
+  /* ---------- صندوق الرسائل ---------- */
+  var TOPIC = { general: 'عام', help: 'سؤال', bug: 'مشكلة', idea: 'فكرة تطبيق', press: 'إعلام' };
+  var IB = { items: [], f: 'new' };
+  function appName(a) { return a === 'site' ? 'الموقع' : (BY[a] || {}).name || a; }
+  function appColor(a) { return (BY[a] || {}).color || '#6A3DE8'; }
+  function badge(id, n) { var b = $('#bdg-' + id); if (!b) return; b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
+  function loadInbox() {
+    return api(PUSH, '/admin/inbox').then(function (j) { IB.items = j.items || []; badge('inbox', j.unseen || 0); drawInbox(); },
+      function (e) { $('#ibList').innerHTML = '<li class="note">' + esc(errText(e)) + '</li>'; });
+  }
+  function drawInbox() {
+    var now = Date.now(), F = [['new', 'الجديدة'], ['all', 'الكل'], ['done', 'تم الرد']];
+    $('#ibF').innerHTML = F.map(function (f) { return '<button data-f="' + f[0] + '" class="' + (IB.f === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
+    $('#ibF').querySelectorAll('button').forEach(function (b) { b.onclick = function () { IB.f = b.dataset.f; drawInbox(); }; });
+    var list = IB.items.filter(function (m) { return IB.f === 'all' || (IB.f === 'done' ? m.done : !m.done); });
+    $('#ibCount').textContent = fmt(IB.items.length) + ' رسالة';
+    $('#ibList').innerHTML = list.length ? list.map(function (m) {
+      var subj = encodeURIComponent('رد: ' + (TOPIC[m.topic] || appName(m.topic)) + ' — ومض آرك');
+      var reply = m.email ? '<a class="btn2" href="mailto:' + esc(m.email) + '?subject=' + subj + '">رد بالبريد</a>' : '';
+      return '<li class="ib-it' + (m.seen ? '' : ' unseen') + (m.done ? ' done' : '') + '" data-n="' + m.n + '">' +
+        '<div class="ib-hd"><span class="tagc" style="--c:' + appColor(m.app) + '">' + esc(appName(m.app)) + '</span><span class="tagc g">' + esc(TOPIC[m.topic] || appName(m.topic)) + '</span>' +
+        '<b>' + esc(m.name || 'بدون اسم') + '</b>' + (m.email ? '<span class="tiny ltr">' + esc(m.email) + '</span>' : '') + '<span class="sp"></span><time class="mono tiny" title="' + new Date(m.created).toLocaleString('ar-SA') + '">' + ago(m.created, now) + '</time></div>' +
+        '<p class="ib-body">' + esc(m.body) + '</p>' +
+        '<div class="ib-act">' + reply + '<button class="btn2" data-a="done">' + (m.done ? 'رجّعها جديدة' : 'تم الرد') + '</button><button class="btn2 ghost" data-a="del">حذف</button>' + (m.src ? '<span class="tiny ltr" dir="ltr">' + esc(m.src) + (m.lang === 'en' ? ' · EN' : '') + '</span>' : '') + '</div></li>';
+    }).join('') : '<li class="empty">' + (IB.f === 'new' ? 'ما فيه رسائل جديدة.' : 'ما فيه رسائل.') + '</li>';
+    $('#ibList').querySelectorAll('.ib-it').forEach(function (li) {
+      var n = +li.dataset.n, m = IB.items.find(function (x) { return x.n === n; });
+      if (!m.seen) { m.seen = 1; api(PUSH, '/admin/inbox/mark', { method: 'POST', body: JSON.stringify({ n: n, f: 'seen' }) }).catch(function () {}); }
+      li.querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () {
+          if (b.dataset.a === 'del' && !confirm('حذف الرسالة نهائياً؟')) return;
+          var req = b.dataset.a === 'del' ? api(PUSH, '/admin/inbox/delete', { method: 'POST', body: JSON.stringify({ n: n }) }) : api(PUSH, '/admin/inbox/mark', { method: 'POST', body: JSON.stringify({ n: n, f: 'done', v: !m.done }) });
+          req.then(loadInbox, function (e) { alert(errText(e)); });
+        };
+      });
+    });
+    badge('inbox', IB.items.filter(function (m) { return !m.seen; }).length);
+  }
+  $('#ibRe').onclick = loadInbox;
+  $('#ibAll').onclick = function () { api(PUSH, '/admin/inbox/mark', { method: 'POST', body: JSON.stringify({ all: true }) }).then(loadInbox); };
+
+  /* ---------- الأخطاء ---------- */
+  var ER = { items: [], f: 'open' };
+  var CHN2 = { web: 'ويب', pwa: 'الشاشة', apk: 'APK', play: 'Play', ios: 'iOS' }, PLT = { ios: 'آيفون', android: 'أندرويد', desktop: 'كمبيوتر', other: 'جهاز' };
+  function loadErrs() {
+    return api(PUSH, '/admin/errors').then(function (j) { ER.items = j.items || []; drawErrs(); },
+      function (e) { $('#erList').innerHTML = '<li class="note">' + esc(errText(e)) + '</li>'; });
+  }
+  function drawErrs() {
+    var now = Date.now(), apps = {};
+    ER.items.forEach(function (e) { apps[e.app] = 1; });
+    var F = [['open', 'المفتوحة'], ['all', 'الكل']].concat(Object.keys(apps).map(function (a) { return [a, appName(a)]; }));
+    $('#erF').innerHTML = F.map(function (f) { return '<button data-f="' + f[0] + '" class="' + (ER.f === f[0] ? 'on' : '') + '">' + (apps[f[0]] ? '<i style="background:' + appColor(f[0]) + '"></i>' : '') + f[1] + '</button>'; }).join('');
+    $('#erF').querySelectorAll('button').forEach(function (b) { b.onclick = function () { ER.f = b.dataset.f; drawErrs(); }; });
+    var list = ER.items.filter(function (e) { return ER.f === 'all' || (ER.f === 'open' ? !e.done : e.app === ER.f); });
+    $('#erList').innerHTML = list.length ? list.map(function (e) {
+      return '<li class="er-it' + (e.done ? ' done' : '') + '"><div class="er-hd"><span class="tagc" style="--c:' + appColor(e.app) + '">' + esc(appName(e.app)) + '</span><span class="mono tiny">' + esc(e.ver || '—') + '</span><span class="tiny">' + esc(CHN2[e.ch] || e.ch) + ' · ' + esc(PLT[e.plat] || e.plat) + '</span><span class="sp"></span>' +
+        '<b class="mono cnt">×' + fmt(e.n) + '</b><span class="tiny">' + fmt(e.devs) + ' جهاز · آخرها ' + ago(e.last, now) + '</span></div>' +
+        '<code class="er-msg" dir="ltr">' + esc(e.msg) + '</code>' + (e.src ? '<div class="tiny ltr er-src" dir="ltr">' + esc(e.src) + (e.line ? ':' + e.line : '') + '</div>' : '') +
+        (e.stack ? '<details><summary>التفاصيل</summary><pre dir="ltr">' + esc(e.stack) + '</pre></details>' : '') +
+        '<div class="ib-act"><button class="btn2" data-id="' + esc(e.id) + '" data-v="' + (e.done ? 0 : 1) + '">' + (e.done ? 'رجّعه مفتوح' : 'تم الإصلاح') + '</button></div></li>';
+    }).join('') : '<li class="empty">' + (ER.f === 'open' ? 'ما فيه أخطاء مفتوحة. ممتاز.' : 'ما فيه أخطاء.') + '</li>';
+    $('#erList').querySelectorAll('button[data-id]').forEach(function (b) {
+      b.onclick = function () { api(PUSH, '/admin/errors/mark', { method: 'POST', body: JSON.stringify({ id: b.dataset.id, v: b.dataset.v === '1' }) }).then(loadErrs); };
+    });
+    var day = Date.now() - 864e5;
+    badge('errors', ER.items.filter(function (e) { return !e.done && e.last >= day; }).length);
+  }
+  $('#erRe').onclick = loadErrs;
+  $('#erAll').onclick = function () { if (confirm('تعليم كل الأخطاء كمحلولة؟')) api(PUSH, '/admin/errors/mark', { method: 'POST', body: JSON.stringify({ all: true }) }).then(loadErrs); };
+
+  /* ---------- الإصدارات ---------- */
+  function loadRel(fresh) {
+    $('#rlTbl').innerHTML = '<p class="note">يحمّل…</p>';
+    return api(PUSH, '/admin/releases' + (fresh ? '?fresh=1' : '')).then(drawRel, function (e) { $('#rlTbl').innerHTML = '<p class="note">' + esc(errText(e)) + '</p>'; });
+  }
+  function drawRel(j) {
+    var now = Date.now();
+    $('#rlAt').textContent = 'آخر تحديث ' + ago(j.at, now);
+    var stamp = function (txt, on, title, href) { var t = '<span class="stp' + (on ? '' : ' off') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(txt) + '</span>'; return href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + t + '</a>' : t; };
+    var seen = function (arr) { return (arr || []).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (x) { return '<span class="tiny mono">' + esc(x.ver || '?') + (x.build ? ' (' + esc(x.build) + ')' : '') + ' · ' + fmt(x.n) + '</span>'; }).join('<br>'); };
+    var rows = APPS.map(function (a) {
+      var r = (j.apps || {})[a.id] || {}, bld = r.build;
+      var buildTxt = bld ? '<span class="tiny ' + (bld.result === 'success' ? 'okc' : bld.status !== 'completed' ? 'warnc' : 'badc') + '">' + (bld.status !== 'completed' ? 'يبني الآن…' : bld.result === 'success' ? 'آخر بناء نجح' : 'آخر بناء فشل') + ' · ' + ago(bld.at, now) + '</span>' : '';
+      var nat = function (k) { var f = r[k]; return (f ? stamp(f.build || f.tag, true, f.file, f.url) + '<span class="tiny">' + ago(f.at, now) + '</span>' : stamp('—', false)) + (r.seen && r.seen[k] ? '<div>' + seen(r.seen[k]) + '</div>' : ''); };
+      return '<tr><th><span class="dot" style="background:' + a.color + '"></span>' + a.name + (buildTxt ? '<div>' + (bld.url ? '<a href="' + esc(bld.url) + '" target="_blank" rel="noopener">' + buildTxt + '</a>' : buildTxt) + '</div>' : '') + '</th>' +
+        '<td>' + (r.web ? stamp(r.web, true) + '<span class="tiny">' + fmt(r.webUsers) + ' جهاز</span>' : stamp('—', false)) + '</td>' +
+        '<td>' + nat('apk') + '</td><td>' + nat('play') + '</td><td>' + (r.seen && r.seen.ios ? seen(r.seen.ios) : stamp('—', false)) + '</td></tr>';
+    }).join('');
+    $('#rlTbl').innerHTML = '<table class="rel"><thead><tr><th></th><th>الويب</th><th>أندرويد APK</th><th>Google Play</th><th>App Store</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  $('#rlRe').onclick = function () { loadRel(true); };
+
+  /* ---------- الاحتفاظ ---------- */
+  function loadRet() {
+    return api(PUSH, '/admin/retention').then(function (j) {
+      var cell = function (p) {
+        if (!p || !p[1]) return '<td class="rc na">—</td>';
+        var v = p[0] / p[1], pct = Math.round(v * 100);
+        return '<td class="rc" style="--v:' + v.toFixed(3) + '" title="' + fmt(p[0]) + ' من ' + fmt(p[1]) + '"><b class="mono">' + pct + '%</b><span>' + fmt(p[0]) + '/' + fmt(p[1]) + '</span></td>';
+      };
+      var rows = APPS.map(function (a) {
+        var r = (j.apps || {})[a.id];
+        if (!r) return '<tr><th><span class="dot" style="background:' + a.color + '"></span>' + a.name + '</th><td class="tiny" colspan="4">ما فيه مستخدمين جدد خلال الفترة</td></tr>';
+        return '<tr><th><span class="dot" style="background:' + a.color + '"></span>' + a.name + '</th><td class="mono">' + fmt(r.cohort) + '</td>' + cell(r.d1) + cell(r.d7) + cell(r.d30) + '</tr>';
+      }).join('');
+      $('#rtTbl').innerHTML = '<table class="ret"><thead><tr><th></th><th>جرّبوه</th><th>بعد يوم</th><th>بعد أسبوع</th><th>بعد شهر</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }, function (e) { $('#rtTbl').innerHTML = '<p class="note">' + esc(errText(e)) + '</p>'; });
+  }
+  $('#rtRe').onclick = loadRet;
+  // عدّادات الرسائل والأخطاء على التبويبات: كل دقيقتين
+  function pollBadges() { if (!KEY || $('#panel').hidden) return; api(PUSH, '/admin/inbox').then(function (j) { IB.items = j.items || []; badge('inbox', j.unseen || 0); }).catch(function () {}); api(PUSH, '/admin/errors').then(function (j) { ER.items = j.items || []; var d = Date.now() - 864e5; badge('errors', ER.items.filter(function (e) { return !e.done && e.last >= d; }).length); }).catch(function () {}); }
+  setTimeout(pollBadges, 2500); setInterval(pollBadges, 120e3);
+  if (/^#(inbox|errors|releases|retention)$/.test(location.hash)) setTimeout(function () { if (!$('#panel').hidden) showTab(location.hash.slice(1)); }, 600);
+
   function loadLive() {
     if (LV.busy || $('#panel').hidden) return;
     LV.busy = true;
@@ -1513,7 +1755,7 @@ html[data-d=night] .lcard{background:rgba(27,20,80,.78);-webkit-backdrop-filter:
   function themeUI() {
     var n = document.documentElement.dataset.d === 'night';
     document.querySelectorAll('.themeBtn').forEach(function (b) { b.setAttribute('aria-label', n ? 'الوضع الفاتح' : 'الوضع الداكن'); b.setAttribute('aria-pressed', n ? 'true' : 'false'); });
-    $('#tc').content = n ? '#120C33' : '#F6F5FC';
+    $('#tc').content = n ? '#16131D' : '#F7F3EA';
   }
   document.querySelectorAll('.themeBtn').forEach(function (b) {
     b.onclick = function () {

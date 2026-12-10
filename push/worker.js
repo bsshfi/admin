@@ -742,7 +742,7 @@ function okEndpoint(env, u) {
 /* ---------- قاعدة البيانات ---------- */
 /* الجداول: تُنشأ وتُرقّى مرة واحدة لكل رقم مخطط. أول طلب بعد تشغيل الخادم يقرأ رقم المخطط بسطر واحد
    بدل ~٢٠ أمر، ولا يعيد الإنشاء إلا إذا ارتفع SCHEMA. ارفع الرقم مع أي جدول أو عمود جديد هنا. */
-const SCHEMA = 3;
+const SCHEMA = 4;
 let ready = false;
 async function init(env) {
   if (ready) return;
@@ -778,6 +778,11 @@ async function init(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, app TEXT NOT NULL, data TEXT NOT NULL, active INTEGER DEFAULT 1, created INTEGER, updated INTEGER)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS reports (week TEXT PRIMARY KEY, created INTEGER, subject TEXT, html TEXT, sent INTEGER DEFAULT 0, err TEXT)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS afail (ip TEXT PRIMARY KEY, n INTEGER, last INTEGER, lock INTEGER)').run();
+  // صندوق الرسائل (نموذج التواصل في الموقع والتطبيقات) والأخطاء (تصل من عدّاد الاستخدام)
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS inbox (n INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, app TEXT, topic TEXT, name TEXT, email TEXT, body TEXT, lang TEXT, src TEXT, ip TEXT, seen INTEGER DEFAULT 0, done INTEGER DEFAULT 0)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS inbox_ip ON inbox (ip, created)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS errs (id TEXT PRIMARY KEY, app TEXT, ver TEXT, ch TEXT, plat TEXT, msg TEXT, src TEXT, line INTEGER, stack TEXT, n INTEGER DEFAULT 1, devs INTEGER DEFAULT 1, first INTEGER, last INTEGER, done INTEGER DEFAULT 0)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS errs_last ON errs (last)').run();
   await env.DB.prepare("INSERT INTO config (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(String(SCHEMA)).run();
   ready = true;
 }
@@ -806,6 +811,7 @@ async function handle(req, env) {
     return json({ apps: results, queued: q ? q.n : 0, perTick: perTick(env), history: hist });
   }
   if (req.method === 'GET' && (url.pathname === '/cfg' || url.pathname === '/stories')) return publicRoute(url, env);
+  if (req.method === 'GET' && url.pathname === '/pub') return pub(env);
   if (url.pathname.startsWith('/admin/')) {
     if (!env.ADMIN_KEY) return json({ error: 'no-key' }, 503);
     { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
@@ -827,6 +833,8 @@ async function handle(req, env) {
   let body; try { body = JSON.parse(text); } catch (e) { return json({ error: 'bad json' }, 400); }
 
   if (url.pathname === '/hit') return json(await hit(env, body));
+  if (url.pathname === '/err') return json(await errIn(env, body));
+  if (url.pathname === '/contact') { const r = await contactIn(req, env, body); return json(r, r.error ? 400 : 200); }
   if (url.pathname === '/subscribe') {
     const app = APPS.includes(body.app) ? body.app : 'falaq';
     const s = body.sub || {};
@@ -1094,6 +1102,30 @@ async function adminRoute(req, url, env) {
   const p = url.pathname, now = Date.now();
   let b = {};
   if (req.method === 'POST') { const t = await req.text(); if (t.length > 64000) return json({ error: 'too large' }, 413); try { b = JSON.parse(t || '{}'); } catch (e) { return json({ error: 'bad json' }, 400); } }
+  // صندوق الرسائل
+  if (p === '/admin/inbox' && req.method === 'GET') {
+    const rows = (await env.DB.prepare('SELECT n, created, app, topic, name, email, body, lang, src, seen, done FROM inbox ORDER BY done, created DESC LIMIT 200').all()).results || [];
+    return json({ items: rows, unseen: rows.filter(r => !r.seen).length });
+  }
+  if (p === '/admin/inbox/mark') {
+    const n = +b.n, f = b.f === 'done' ? 'done' : 'seen', v = b.v === false ? 0 : 1;
+    if (b.all) await env.DB.prepare('UPDATE inbox SET seen = 1').run();
+    else await env.DB.prepare(`UPDATE inbox SET ${f} = ?, seen = 1 WHERE n = ?`).bind(v, n).run();
+    return json({ ok: true });
+  }
+  if (p === '/admin/inbox/delete') { await env.DB.prepare('DELETE FROM inbox WHERE n = ?').bind(+b.n).run(); return json({ ok: true }); }
+  // الأخطاء
+  if (p === '/admin/errors' && req.method === 'GET') {
+    const rows = (await env.DB.prepare('SELECT * FROM errs WHERE last >= ? ORDER BY done, last DESC LIMIT 200').bind(now - 30 * DAY).all()).results || [];
+    return json({ items: rows });
+  }
+  if (p === '/admin/errors/mark') {
+    if (b.all) await env.DB.prepare('UPDATE errs SET done = 1').run();
+    else await env.DB.prepare('UPDATE errs SET done = ? WHERE id = ?').bind(b.v === false ? 0 : 1, String(b.id || '')).run();
+    return json({ ok: true });
+  }
+  if (p === '/admin/retention') return json(await retention(env));
+  if (p === '/admin/releases') return json(await releases(env, url.searchParams.get('fresh') === '1'));
   if (p === '/admin/info') return json({ mail: !!env.MAIL, reportTo: !!env.REPORT_TO, siraj: !!env.SIRAJ, nabd: !!env.NABD, now });
   // الإشعارات المجدولة
   if (p === '/admin/sched' && req.method === 'GET') {
@@ -1146,6 +1178,113 @@ async function adminRoute(req, url, env) {
     return json({ items: (await env.DB.prepare('SELECT week, created, subject, sent, err FROM reports ORDER BY created DESC LIMIT 30').all()).results || [] });
   }
   return json({ error: 'not found' }, 404);
+}
+
+/* ---------- أرقام عامة للموقع (بدون أي تفاصيل أجهزة) ---------- */
+async function pub(env) {
+  const cache = caches.default, key = new Request('https://push.wamdarc.local/pub');
+  const hit_ = await cache.match(key); if (hit_) return hit_;
+  const now = Date.now();
+  const rows = (await env.DB.prepare(`SELECT app, COUNT(*) total, SUM(${onlineSql(now)}) online, SUM(last >= ?) d30 FROM devices WHERE app <> 'site' GROUP BY app`).bind(now - 30 * DAY).all()).results || [];
+  const apps = {}; let total = 0, online = 0, d30 = 0;
+  rows.forEach(r => { apps[r.app] = { devices: r.total, online: r.online || 0 }; total += r.total; online += r.online || 0; d30 += r.d30 || 0; });
+  const res = new Response(JSON.stringify({ at: now, devices: total, active30: d30, online, apps }), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }, CORS) });
+  await cache.put(key, res.clone());
+  return res;
+}
+
+/* ---------- نموذج التواصل ← صندوق الرسائل في لوحة الإدارة ---------- */
+const TOPICS = ['general', 'idea', 'bug', 'help', 'press', 'sahm', 'falaq', 'khuta', 'siraj', 'nabd', 'harf'];
+async function contactIn(req, env, b) {
+  if (b.hp) return { ok: true };                                            // فخ الروبوتات
+  const body = clipS(b.message, 3000), email = clipS(b.email, 120), name = clipS(b.name, 80);
+  if (body.length < 5) return { error: 'short' };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'email' };
+  const topic = TOPICS.includes(b.topic) ? b.topic : 'general', app = ALL_APPS.concat('site').includes(b.app) ? b.app : 'site';
+  const now = Date.now(), ip = (await sha256hex('ct:' + (req.headers.get('CF-Connecting-IP') || 'local'))).slice(0, 24);
+  const c = await env.DB.prepare('SELECT COUNT(*) n FROM inbox WHERE ip = ? AND created >= ?').bind(ip, now - 36e5).first();
+  if (c && c.n >= 5) return { error: 'rate' };
+  const r = await env.DB.prepare('INSERT INTO inbox (created, app, topic, name, email, body, lang, src, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(now, app, topic, name, email, body, b.lang === 'en' ? 'en' : 'ar', clipS(b.src, 80), ip).run();
+  if (env.MAIL && env.REPORT_TO && env.INBOX_MAIL !== '0') {
+    const html = '<div dir="rtl" style="font-family:Tahoma,Arial;font-size:15px;line-height:1.8"><p><b>رسالة جديدة</b> · ' + esc(APP_AR[app] || app) + ' · ' + esc(topic) + '</p><p>' + esc(name || '—') + (email ? ' &lt;' + esc(email) + '&gt;' : '') + '</p><blockquote style="border-right:3px solid #6A3DE8;margin:0;padding:6px 14px;background:#f6f3ec">' + esc(body).replace(/\n/g, '<br>') + '</blockquote><p><a href="https://admin.wamdarc.com/#inbox">افتح صندوق الرسائل</a></p></div>';
+    try { await sendMail(env, 'رسالة جديدة — ' + (APP_AR[app] || app), html); } catch (e) {}
+  }
+  return { ok: true, n: r.meta.last_row_id };
+}
+
+/* ---------- الأخطاء: نفس الخطأ يتجمّع في سطر واحد مع العدد ---------- */
+async function errIn(env, b) {
+  const app = String(b.app || ''), dev = String(b.dev || '');
+  if (!/^[a-z]{2,16}$/.test(app) || !/^[a-z0-9]{8,32}$/.test(dev)) return { ok: false };
+  const msg = clipS(b.msg, 300); if (!msg) return { ok: false };
+  const src = clipS(String(b.src || '').replace(/^https?:\/\/[^/]+/, '').replace(/[?#].*$/, ''), 120), line = Math.max(0, parseInt(b.line, 10) || 0);
+  const ver = clipS(b.ver, 16), ch = CHANNELS.includes(b.ch) ? b.ch : 'web', plat = ['ios', 'android', 'desktop'].includes(b.plat) ? b.plat : 'other';
+  const id = (await sha256hex(app + '|' + ver + '|' + msg + '|' + src + '|' + line)).slice(0, 24), now = Date.now();
+  const old = await env.DB.prepare('SELECT n FROM errs WHERE id = ?').bind(id).first();
+  if (!old) {
+    const c = await env.DB.prepare('SELECT COUNT(*) n FROM errs WHERE last >= ?').bind(now - DAY).first();
+    if (c && c.n > 500) return { ok: false };                                // حد أعلى عشان ما تمتلي القاعدة
+  }
+  await env.DB.prepare('INSERT INTO errs (id, app, ver, ch, plat, msg, src, line, stack, n, devs, first, last) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, 1, ?10, ?10) ON CONFLICT(id) DO UPDATE SET n = MIN(n + 1, 1000000), last = ?10, ch = ?4, plat = ?5, done = 0, devs = devs + (CASE WHEN ?11 = 1 THEN 1 ELSE 0 END)')
+    .bind(id, app, ver, ch, plat, msg, src, line, clipS(b.stack, 1200), now, b.first ? 1 : 0).run();
+  return { ok: true };
+}
+
+/* ---------- الاحتفاظ: من جرّب التطبيق، كم رجع بعد يوم وأسبوع وشهر ---------- */
+async function retention(env) {
+  const now = Date.now(), from = now - 75 * DAY, dayMs = s => Date.parse(s + 'T00:00:00+03:00');
+  const [devs, days] = await Promise.all([
+    env.DB.prepare("SELECT app, dev, first FROM devices WHERE first >= ? AND app <> 'site'").bind(from).all().then(r => r.results || []),
+    env.DB.prepare("SELECT app, dev, day FROM days WHERE day >= ? AND app <> 'site'").bind(ryDay(from)).all().then(r => r.results || [])
+  ]);
+  const act = new Map();
+  days.forEach(r => { const k = r.app + '|' + r.dev; if (!act.has(k)) act.set(k, []); act.get(k).push(Math.round((dayMs(r.day) - dayMs(ryDay(0))) / DAY)); });
+  const W = { d1: [1, 1], d7: [7, 13], d30: [28, 34] }, out = {};
+  devs.forEach(d => {
+    const a = out[d.app] || (out[d.app] = { cohort: 0, d1: [0, 0], d7: [0, 0], d30: [0, 0] });
+    a.cohort++;
+    const f = Math.round((dayMs(ryDay(d.first)) - dayMs(ryDay(0))) / DAY), today = Math.round((dayMs(ryDay(now)) - dayMs(ryDay(0))) / DAY);
+    const list = act.get(d.app + '|' + d.dev) || [];
+    for (const k in W) {
+      const [lo, hi] = W[k];
+      if (today - f < hi) continue;                                      // لسا ما مر وقت كافي
+      a[k][1]++;
+      if (list.some(x => x - f >= lo && x - f <= hi)) a[k][0]++;
+    }
+  });
+  return { now, apps: out, windows: W };
+}
+
+/* ---------- الإصدارات: الويب من العدّاد، وأندرويد من إصدارات GitHub ---------- */
+const GH_APPS = { siraj: 'bsshfi/siraj', nabd: 'bsshfi/nabd' };
+async function releases(env, fresh) {
+  const now = Date.now();
+  if (!fresh) { const c = await env.DB.prepare("SELECT v FROM config WHERE k = 'rel_cache'").first(); if (c) { const o = JSON.parse(c.v); if (now - o.at < 10 * 60e3) return o; } }
+  const web = (await env.DB.prepare("SELECT app, ver, COUNT(*) n, MAX(last) last FROM devices WHERE ver <> '' AND last >= ? AND COALESCE(ch, 'web') IN ('web', 'pwa') GROUP BY app, ver").bind(now - 14 * DAY).all()).results || [];
+  const nat = (await env.DB.prepare("SELECT app, ch, ver, MAX(build) build, COUNT(*) n FROM devices WHERE ch IN ('apk', 'play', 'ios') GROUP BY app, ch, ver").all()).results || [];
+  const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+  const apps = {};
+  ALL_APPS.forEach(a => { apps[a] = { web: null, webUsers: 0, apk: null, play: null, ios: null, seen: {} }; });
+  web.forEach(r => { const a = apps[r.app]; if (!a) return; if (!a.web || cmp(r.ver, a.web) > 0) a.web = r.ver; a.webUsers += r.n; });
+  nat.forEach(r => { const a = apps[r.app]; if (!a) return; const k = r.ch; a.seen[k] = (a.seen[k] || []).concat({ ver: r.ver, build: r.build, n: r.n }); });
+  const gh = async u => { const r = await fetch('https://api.github.com/repos/' + u, { headers: { 'User-Agent': 'wamdarc-admin', Accept: 'application/vnd.github+json' } }); return r.ok ? r.json() : null; };
+  await Promise.all(Object.entries(GH_APPS).map(async ([app, repo]) => {
+    try {
+      const [rels, runs] = await Promise.all([gh(repo + '/releases?per_page=10'), gh(repo + '/actions/runs?branch=flutter&per_page=1')]);
+      (rels || []).forEach(r => {
+        const asset = (r.assets || []).find(x => /\.(apk|aab)$/.test(x.name));
+        if (!asset) return;
+        const m = asset.name.match(/(\d+)\.(apk|aab)$/), info = { tag: r.tag_name, file: asset.name, url: asset.browser_download_url, build: m ? m[1] : null, at: Date.parse(asset.updated_at || r.published_at) };
+        if (r.tag_name === 'play-store') apps[app].play = info; else if (r.tag_name === 'android-test') apps[app].apk = info;
+      });
+      const run = runs && runs.workflow_runs && runs.workflow_runs[0];
+      if (run) apps[app].build = { status: run.status, result: run.conclusion, at: Date.parse(run.updated_at), url: run.html_url, title: run.display_title };
+    } catch (e) {}
+  }));
+  const o = { at: now, apps };
+  await env.DB.prepare("INSERT INTO config (k, v) VALUES ('rel_cache', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(o)).run();
+  return o;
 }
 
 /* ---------- التقرير الأسبوعي ---------- */
