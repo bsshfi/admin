@@ -1257,7 +1257,7 @@ async function retention(env) {
 }
 
 /* ---------- الإصدارات: الويب من العدّاد، وأندرويد من إصدارات GitHub ---------- */
-const GH_APPS = { siraj: 'bsshfi/siraj', nabd: 'bsshfi/nabd', falaq: 'bsshfi/falaq' };
+const GH_APPS = { siraj: 'bsshfi/siraj', nabd: 'bsshfi/nabd', falaq: 'bsshfi/falaq', sahm: 'bsshfi/sahm' };
 async function releases(env, fresh) {
   const now = Date.now();
   if (!fresh) { const c = await env.DB.prepare("SELECT v FROM config WHERE k = 'rel_cache'").first(); if (c) { const o = JSON.parse(c.v); if (now - o.at < 10 * 60e3) return o; } }
