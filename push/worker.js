@@ -742,7 +742,7 @@ function okEndpoint(env, u) {
 /* ---------- قاعدة البيانات ---------- */
 /* الجداول: تُنشأ وتُرقّى مرة واحدة لكل رقم مخطط. أول طلب بعد تشغيل الخادم يقرأ رقم المخطط بسطر واحد
    بدل ~٢٠ أمر، ولا يعيد الإنشاء إلا إذا ارتفع SCHEMA. ارفع الرقم مع أي جدول أو عمود جديد هنا. */
-const SCHEMA = 4;
+const SCHEMA = 5;
 let ready = false;
 async function init(env) {
   if (ready) return;
@@ -783,13 +783,17 @@ async function init(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS inbox_ip ON inbox (ip, created)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS errs (id TEXT PRIMARY KEY, app TEXT, ver TEXT, ch TEXT, plat TEXT, msg TEXT, src TEXT, line INTEGER, stack TEXT, n INTEGER DEFAULT 1, devs INTEGER DEFAULT 1, first INTEGER, last INTEGER, done INTEGER DEFAULT 0)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS errs_last ON errs (last)').run();
+  // الأجهزة المستبعدة من الإحصائيات (أجهزتك وأجهزة اختبار Google)، وسجل دخول اللوحة
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS excl (app TEXT NOT NULL, dev TEXT NOT NULL, at INTEGER, why TEXT, PRIMARY KEY (app, dev))').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS aseen (ip TEXT PRIMARY KEY, ua TEXT, country TEXT, first INTEGER, last INTEGER, n INTEGER DEFAULT 0)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS alog (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, ip TEXT, ok INTEGER, ua TEXT, country TEXT)').run();
   await env.DB.prepare("INSERT INTO config (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(String(SCHEMA)).run();
   ready = true;
 }
 const nextCols = n => [n ? n.at : Date.now() + 6 * 36e5, n ? n.key : null, n && n.data ? JSON.stringify(n.data) : null];
 
 /* ---------- الواجهة ---------- */
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Epoch', 'Access-Control-Max-Age': '86400' };
 const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json' }, CORS) });
 // توحيد المفتاح: أرقام عربية/فارسية ← إنجليزية، وحذف المسافات
 const normKey = k => String(k || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\s+/g, '');
@@ -812,9 +816,15 @@ async function handle(req, env) {
   }
   if (req.method === 'GET' && (url.pathname === '/cfg' || url.pathname === '/stories')) return publicRoute(url, env);
   if (req.method === 'GET' && url.pathname === '/pub') return pub(env);
+  if (req.method === 'GET' && url.pathname === '/site-cfg') { const st = await settings(env); return new Response(JSON.stringify(st.site), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }, CORS) }); }
   if (url.pathname.startsWith('/admin/')) {
     if (!env.ADMIN_KEY) return json({ error: 'no-key' }, 503);
     { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
+    if (url.pathname !== '/admin/epoch') {
+      // «قفل كل الجلسات»: أي جهاز معه رقم جلسة قديم يطلع ويحتاج يدخل المفتاح من جديد
+      const st = await settings(env), e = parseInt(req.headers.get('X-Admin-Epoch'), 10) || 0;
+      if (st.sec.epoch && e !== st.sec.epoch) return json({ error: 'expired' }, 401);
+    }
     return adminRoute(req, url, env);
   }
   if (req.method === 'GET' && url.pathname === '/live') {
@@ -894,6 +904,7 @@ const onlineSql = (now) => `(away = 0 AND last >= ${now} - (CASE WHEN hb > 0 THE
 async function hit(env, b) {
   const app = String(b.app || ''), dev = String(b.dev || '');
   if (!/^[a-z]{2,16}$/.test(app) || !/^[a-z0-9]{8,32}$/.test(dev)) return { ok: false };   // أي تطبيق جديد ينقبل بدون تعديل الخادم
+  if ((await exclSet(env)).has(app + '|' + dev)) return { ok: true, hb: 30 };   // جهاز مستبعد من الإحصائيات
   const now = Date.now(), day = ryDay(now), ev = ['open', 'beat', 'bye'].includes(b.ev) ? b.ev : 'beat', open = ev === 'open' ? 1 : 0;
   const plat = ['ios', 'android', 'desktop'].includes(b.plat) ? b.plat : 'other';
   // التطبيقات القديمة ما ترسل ch: نستنتجها من «مثبّت على الشاشة»
@@ -1124,6 +1135,56 @@ async function adminRoute(req, url, env) {
     else await env.DB.prepare('UPDATE errs SET done = ? WHERE id = ?').bind(b.v === false ? 0 : 1, String(b.id || '')).run();
     return json({ ok: true });
   }
+  // الإعدادات
+  if (p === '/admin/epoch') { const st = await settings(env, true); return json({ epoch: st.sec.epoch, idle: st.sec.idle }); }
+  if (p === '/admin/settings' && req.method === 'GET') return json(await settings(env, true));
+  if (p === '/admin/settings' && req.method === 'POST') return json(await saveSettings(env, b));
+  if (p === '/admin/security') {
+    const [seen, log, fail] = await Promise.all([
+      env.DB.prepare('SELECT ip, ua, country, first, last, n FROM aseen ORDER BY last DESC LIMIT 30').all().then(r => r.results || []),
+      env.DB.prepare('SELECT t, ip, ok, ua, country FROM alog ORDER BY t DESC LIMIT 60').all().then(r => r.results || []),
+      env.DB.prepare("SELECT ip, n, last, lock FROM afail WHERE n > 0 OR lock > ? ORDER BY last DESC LIMIT 30").bind(now).all().then(r => r.results || [])
+    ]);
+    const me = (await sha256hex('af:' + (req.headers.get('CF-Connecting-IP') || 'local'))).slice(0, 24);
+    return json({ seen: seen.map(r => Object.assign(r, { me: r.ip === me, ip: r.ip.slice(0, 6) })), log: log.map(r => Object.assign(r, { ip: r.ip.slice(0, 6) })), fail: fail.map(r => Object.assign(r, { ip: r.ip === '*' ? 'الكل' : r.ip.slice(0, 6) })) });
+  }
+  if (p === '/admin/security/clear') { await env.DB.batch([env.DB.prepare('DELETE FROM alog'), env.DB.prepare('DELETE FROM aseen'), env.DB.prepare('DELETE FROM afail WHERE lock < ?').bind(now)]); return json({ ok: true }); }
+  // البيانات والتنظيف
+  if (p === '/admin/devices') {
+    const [recent, robots, ex] = await Promise.all([
+      env.DB.prepare(`SELECT app, dev, COALESCE(ch, CASE WHEN inst = 1 THEN 'pwa' ELSE 'web' END) ch, plat, osv, ver, build, first, last, opens, ${onlineSql(now)} online FROM devices WHERE app <> 'site' ORDER BY last DESC LIMIT 40`).all().then(r => r.results || []),
+      env.DB.prepare("SELECT app, dev, plat, osv, ver, build, first, last, opens FROM devices WHERE ch = 'play' AND opens <= 3 AND last - first < 1800000 AND last < ? ORDER BY first DESC LIMIT 500").bind(now - 36e5).all().then(r => r.results || []),
+      env.DB.prepare('SELECT app, why, COUNT(*) n FROM excl GROUP BY app, why').all().then(r => r.results || [])
+    ]);
+    return json({ recent, robots, excluded: ex });
+  }
+  if (p === '/admin/devices/exclude') {
+    const list = (Array.isArray(b.devs) ? b.devs : []).slice(0, 500).filter(d => d && /^[a-z]{2,16}$/.test(d.app) && /^[a-z0-9]{8,32}$/.test(d.dev));
+    const why = b.why === 'robot' ? 'robot' : 'mine';
+    for (let i = 0; i < list.length; i += 30) {
+      const st = [];
+      list.slice(i, i + 30).forEach(d => {
+        st.push(env.DB.prepare('INSERT OR IGNORE INTO excl (app, dev, at, why) VALUES (?, ?, ?, ?)').bind(d.app, d.dev, now, why));
+        st.push(env.DB.prepare('DELETE FROM devices WHERE app = ? AND dev = ?').bind(d.app, d.dev));
+        st.push(env.DB.prepare('DELETE FROM days WHERE app = ? AND dev = ?').bind(d.app, d.dev));
+        st.push(env.DB.prepare('DELETE FROM hours WHERE app = ? AND dev = ?').bind(d.app, d.dev));
+      });
+      await env.DB.batch(st);
+    }
+    EXCL = null;
+    try { await caches.default.delete(new Request('https://push.wamdarc.local/pub')); } catch (e) {}
+    return json({ ok: true, n: list.length });
+  }
+  if (p === '/admin/clean') {
+    const what = String(b.what || '');
+    let r = null;
+    if (what === 'errs-done') r = await env.DB.prepare('DELETE FROM errs WHERE done = 1').run();
+    else if (what === 'errs-all') r = await env.DB.prepare('DELETE FROM errs').run();
+    else if (what === 'inbox-done') r = await env.DB.prepare('DELETE FROM inbox WHERE done = 1').run();
+    else if (what === 'inbox-old') r = await env.DB.prepare('DELETE FROM inbox WHERE created < ? AND done = 1').bind(now - 90 * DAY).run();
+    else return json({ error: 'bad' }, 400);
+    return json({ ok: true, n: (r.meta && r.meta.changes) || 0 });
+  }
   if (p === '/admin/retention') return json(await retention(env));
   if (p === '/admin/restore' && req.method === 'POST') { const r = await restore(env, b); return json(r, r.error ? 400 : 200); }
   if (p === '/admin/releases') return json(await releases(env, url.searchParams.get('fresh') === '1'));
@@ -1179,6 +1240,55 @@ async function adminRoute(req, url, env) {
     return json({ items: (await env.DB.prepare('SELECT week, created, subject, sent, err FROM reports ORDER BY created DESC LIMIT 30').all()).results || [] });
   }
   return json({ error: 'not found' }, 404);
+}
+
+let EXCL = null;
+async function exclSet(env) {   // قائمة المستبعدين في الذاكرة، تتحدّث كل دقيقة
+  if (EXCL && Date.now() - EXCL.t < 60e3) return EXCL.s;
+  const rows = await env.DB.prepare('SELECT app, dev FROM excl').all().then(r => r.results || []).catch(() => []);
+  EXCL = { t: Date.now(), s: new Set(rows.map(r => r.app + '|' + r.dev)) };
+  return EXCL.s;
+}
+
+/* ---------- إعدادات اللوحة (تنحفظ في الخادم وتسري على كل الأجهزة) ---------- */
+const SITE_APPS = ['sahm', 'falaq', 'khuta', 'harf', 'siraj', 'nabd'];
+const SETTINGS_DEF = () => ({
+  mail: { inbox: true, weekly: true, wday: 0, hour: 9, errors: false },
+  site: { count: true, banner: { on: false, ar: '', en: '', link: '' }, stores: Object.fromEntries(SITE_APPS.map(a => [a, { play: '', ios: '' }])) },
+  sec: { idle: 30, epoch: 0 }
+});
+let SET_CACHE = null;
+async function settings(env, fresh) {
+  if (!fresh && SET_CACHE && Date.now() - SET_CACHE.t < 20e3) return SET_CACHE.v;
+  const d = SETTINGS_DEF(), r = await env.DB.prepare("SELECT v FROM config WHERE k = 'settings'").first().catch(() => null);
+  let o = {}; try { o = r ? JSON.parse(r.v) : {}; } catch (e) {}
+  const v = { mail: Object.assign(d.mail, o.mail), site: Object.assign(d.site, o.site), sec: Object.assign(d.sec, o.sec) };
+  v.site.banner = Object.assign(SETTINGS_DEF().site.banner, (o.site || {}).banner);
+  v.site.stores = Object.assign(SETTINGS_DEF().site.stores, (o.site || {}).stores);
+  SET_CACHE = { t: Date.now(), v };
+  return v;
+}
+const url_ = u => { u = String(u || '').trim().slice(0, 300); return /^https:\/\/[^\s"<>]+$/.test(u) ? u : ''; };
+async function saveSettings(env, b) {
+  const cur = await settings(env, true), m = b.mail || {}, si = b.site || {}, se = b.sec || {};
+  const num = (x, lo, hi, df) => { x = parseInt(x, 10); return isNaN(x) ? df : Math.max(lo, Math.min(hi, x)); };
+  const v = {
+    mail: { inbox: m.inbox !== undefined ? !!m.inbox : cur.mail.inbox, weekly: m.weekly !== undefined ? !!m.weekly : cur.mail.weekly,
+      wday: num(m.wday, 0, 6, cur.mail.wday), hour: num(m.hour, 0, 23, cur.mail.hour), errors: m.errors !== undefined ? !!m.errors : cur.mail.errors },
+    site: { count: si.count !== undefined ? !!si.count : cur.site.count,
+      banner: si.banner ? { on: !!si.banner.on, ar: clipS(si.banner.ar, 160), en: clipS(si.banner.en, 160), link: url_(si.banner.link) } : cur.site.banner,
+      stores: Object.fromEntries(SITE_APPS.map(a => { const x = (si.stores || {})[a]; return [a, x ? { play: url_(x.play), ios: url_(x.ios) } : cur.site.stores[a]]; })) },
+    sec: { idle: num(se.idle, 5, 720, cur.sec.idle), epoch: se.logoutAll ? Date.now() : cur.sec.epoch }
+  };
+  await env.DB.prepare("INSERT INTO config (k, v) VALUES ('settings', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(v)).run();
+  SET_CACHE = { t: Date.now(), v };
+  try { await caches.default.delete(new Request('https://push.wamdarc.local/pub')); } catch (e) {}
+  return v;
+}
+function uaShort(u) {
+  const os = /iPhone|iPad/.test(u) ? 'iPhone' : /Android/.test(u) ? 'أندرويد' : /Mac OS/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'جهاز';
+  const br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+  return (br ? br + ' · ' : '') + os;
 }
 
 /* ---------- الاسترجاع اليدوي من ملف النسخة الاحتياطية ----------
@@ -1242,7 +1352,7 @@ async function contactIn(req, env, b) {
   if (c && c.n >= 5) return { error: 'rate' };
   const r = await env.DB.prepare('INSERT INTO inbox (created, app, topic, name, email, body, lang, src, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(now, app, topic, name, email, body, b.lang === 'en' ? 'en' : 'ar', clipS(b.src, 80), ip).run();
-  if (env.MAIL && env.REPORT_TO && env.INBOX_MAIL !== '0') {
+  if (env.MAIL && env.REPORT_TO && env.INBOX_MAIL !== '0' && (await settings(env)).mail.inbox) {
     const html = '<div dir="rtl" style="font-family:Tahoma,Arial;font-size:15px;line-height:1.8"><p><b>رسالة جديدة</b> · ' + esc(APP_AR[app] || app) + ' · ' + esc(topic) + '</p><p>' + esc(name || '—') + (email ? ' &lt;' + esc(email) + '&gt;' : '') + '</p><blockquote style="border-right:3px solid #6A3DE8;margin:0;padding:6px 14px;background:#f6f3ec">' + esc(body).replace(/\n/g, '<br>') + '</blockquote><p><a href="https://admin.wamdarc.com/#inbox">افتح صندوق الرسائل</a></p></div>';
     try { await sendMail(env, 'رسالة جديدة — ' + (APP_AR[app] || app), html); } catch (e) {}
   }
@@ -1261,6 +1371,16 @@ async function errIn(env, b) {
   if (!old) {
     const c = await env.DB.prepare('SELECT COUNT(*) n FROM errs WHERE last >= ?').bind(now - DAY).first();
     if (c && c.n > 500) return { ok: false };                                // حد أعلى عشان ما تمتلي القاعدة
+    // تنبيه بالبريد لخطأ جديد (مرة بالساعة كحد أعلى)
+    try {
+      if (env.MAIL && env.REPORT_TO && (await settings(env)).mail.errors) {
+        const lm = await env.DB.prepare("SELECT v FROM config WHERE k = 'err_mail_at'").first();
+        if (!lm || now - (+lm.v || 0) > 36e5) {
+          await env.DB.prepare("INSERT INTO config (k, v) VALUES ('err_mail_at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(String(now)).run();
+          await sendMail(env, 'خطأ جديد — ' + (APP_AR[app] || app) + ' ' + ver, '<div dir="rtl" style="font-family:Tahoma,Arial;font-size:15px;line-height:1.8"><p><b>خطأ برمجي جديد</b> في ' + esc(APP_AR[app] || app) + ' ' + esc(ver) + '</p><pre dir="ltr" style="background:#f6f3ec;padding:10px;border-radius:8px;white-space:pre-wrap">' + esc(msg) + '\n' + esc(src) + ':' + line + '</pre><p><a href="https://admin.wamdarc.com/#errors">افتح تبويب الأخطاء</a></p></div>');
+        }
+      }
+    } catch (e) {}
   }
   await env.DB.prepare('INSERT INTO errs (id, app, ver, ch, plat, msg, src, line, stack, n, devs, first, last) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, 1, ?10, ?10) ON CONFLICT(id) DO UPDATE SET n = MIN(n + 1, 1000000), last = ?10, ch = ?4, plat = ?5, done = 0, devs = devs + (CASE WHEN ?11 = 1 THEN 1 ELSE 0 END)')
     .bind(id, app, ver, ch, plat, msg, src, line, clipS(b.stack, 1200), now, b.first ? 1 : 0).run();
@@ -1326,8 +1446,10 @@ async function releases(env, fresh) {
 /* ---------- التقرير الأسبوعي ---------- */
 async function maybeWeekly(env) {
   if (env.REPORT_OFF === '1') return;
+  const M = (await settings(env)).mail;
+  if (!M.weekly) return;
   const now = Date.now(), ry = new Date(now + 3 * 36e5);
-  if (ry.getUTCDay() !== 0 || ry.getUTCHours() < 9) return;          // الأحد ٩ صباحاً فما بعد (الرياض)
+  if (ry.getUTCDay() !== M.wday || ry.getUTCHours() < M.hour) return;          // اليوم والساعة من الإعدادات (الافتراضي: الأحد ٩ صباحاً بتوقيت الرياض)
   const week = ryDay(now);
   if (await env.DB.prepare('SELECT week FROM reports WHERE week = ?').bind(week).first()) return;
   // نحجز الأسبوع أولاً حتى لا يتكرر الإرسال
@@ -1416,10 +1538,21 @@ async function adminGate(req, db, check) {
   const ip = [...ipb.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const rows = (await db.prepare("SELECT ip, n, last, lock FROM afail WHERE ip IN (?, '*')").bind(ip).all()).results || [];
   if (rows.some((r) => r.lock > now)) return 'locked';
+  const ua = uaShort(req.headers.get('User-Agent') || ''), cc = (req.cf && req.cf.country) || '';
   if (await check()) {
     if (rows.some((r) => r.ip === ip)) await db.prepare('DELETE FROM afail WHERE ip=?').bind(ip).run();
+    // سجل الأجهزة اللي دخلت اللوحة (تحديث كل ٥ دقائق بس عشان ما نكثر الكتابة)
+    try {
+      const sn = await db.prepare('SELECT last FROM aseen WHERE ip = ?').bind(ip).first();
+      if (!sn) { await db.prepare('INSERT INTO aseen (ip, ua, country, first, last, n) VALUES (?, ?, ?, ?, ?, 1)').bind(ip, ua, cc, now, now).run(); await db.prepare('INSERT INTO alog (t, ip, ok, ua, country) VALUES (?, ?, 1, ?, ?)').bind(now, ip, ua, cc).run(); }
+      else if (now - sn.last > 5 * 60e3) {
+        await db.prepare('UPDATE aseen SET last = ?, ua = ?, country = ?, n = n + 1 WHERE ip = ?').bind(now, ua, cc, ip).run();
+        if (now - sn.last > 6 * 36e5) await db.prepare('INSERT INTO alog (t, ip, ok, ua, country) VALUES (?, ?, 1, ?, ?)').bind(now, ip, ua, cc).run();
+      }
+    } catch (e) {}
     return 'ok';
   }
+  try { await db.prepare('INSERT INTO alog (t, ip, ok, ua, country) VALUES (?, ?, 0, ?, ?)').bind(now, ip, ua, cc).run(); } catch (e) {}
   const st = [];
   for (const [k, max, lock] of [[ip, AF.ipMax, AF.ipLock], ['*', AF.allMax, AF.allLock]]) {
     const r = rows.find((x) => x.ip === k);

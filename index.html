@@ -475,6 +475,23 @@ table.ret td.na{color:var(--muted);text-align:center}
 table.ret{border-collapse:separate;border-spacing:4px}
 table.ret th,table.ret td{border-top:0}
 .rsbar{margin-top:12px;height:8px;border-radius:99px;background:var(--bg2);overflow:hidden}.rsbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7B4BF0,#FF8A2A);transition:width .3s}
+.sg{display:flex;flex-direction:column;gap:12px}
+.stog{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;margin:0;color:var(--text)}
+.stog input[type=checkbox]{width:20px!important;min-width:20px;height:20px;margin:0;padding:0;accent-color:var(--violet);flex:none}
+.stog span{flex:1;min-width:0}
+.stog small,.sgh small{color:var(--muted);font-weight:400;font-size:12.5px}
+.sgrow{gap:10px;align-items:center;flex-wrap:wrap}.sgrow select{width:auto}
+.sgbox{display:flex;flex-direction:column;gap:8px;padding-inline-start:30px}
+.sgh{font-size:14.5px;margin:10px 0 0;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sstores{display:grid;gap:8px}
+.sst{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.sst input{font-size:13px;direction:ltr}
+.seclist{list-style:none;margin:0;padding:0}
+.seclist li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line2);font-size:13.5px;flex-wrap:wrap}
+.seclist li .sp{flex:1}
+.seclist .okc,.seclist .badc{font-weight:600}
+.sbar{position:sticky;bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:var(--shadow),0 0 0 1px var(--line)}
+@media (max-width:620px){.sst{grid-template-columns:1fr}}
 @media (max-width:720px){table.rel{font-size:12.5px}table.rel th,table.rel td{padding:10px 4px}.rtbl{overflow-x:auto}}
 </style>
 </head>
@@ -510,7 +527,7 @@ table.ret th,table.ret td{border-top:0}
   </section>
 
   <div id="panel" hidden>
-    <nav class="tabs" role="tablist"><button class="on" data-tab="live" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>مباشر</button><button data-tab="home" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>نظرة عامة</button><button data-tab="apps" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>التطبيقات</button><button data-tab="inbox" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5l2.6-7.8A1.5 1.5 0 0 1 7.5 4.7h9a1.5 1.5 0 0 1 1.4 1l2.6 7.8V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/></svg>الرسائل<em class="badge" id="bdg-inbox" hidden></em></button><button data-tab="errors" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>الأخطاء<em class="badge" id="bdg-errors" hidden></em></button><button data-tab="releases" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>الإصدارات</button><button data-tab="retention" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/></svg>الاحتفاظ</button><button data-tab="manage" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>إدارة التطبيقات</button><button data-tab="stats" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الإحصائيات</button><button data-tab="notif" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>الإشعارات</button><button data-tab="logs" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>السجلات</button></nav>
+    <nav class="tabs" role="tablist"><button class="on" data-tab="live" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>مباشر</button><button data-tab="home" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>نظرة عامة</button><button data-tab="apps" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>التطبيقات</button><button data-tab="inbox" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5l2.6-7.8A1.5 1.5 0 0 1 7.5 4.7h9a1.5 1.5 0 0 1 1.4 1l2.6 7.8V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/></svg>الرسائل<em class="badge" id="bdg-inbox" hidden></em></button><button data-tab="errors" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>الأخطاء<em class="badge" id="bdg-errors" hidden></em></button><button data-tab="releases" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>الإصدارات</button><button data-tab="retention" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/></svg>الاحتفاظ</button><button data-tab="manage" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>إدارة التطبيقات</button><button data-tab="stats" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الإحصائيات</button><button data-tab="notif" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>الإشعارات</button><button data-tab="logs" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>السجلات</button><button data-tab="settings" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>الإعدادات</button></nav>
     <div id="bkNag" class="setup" hidden style="margin-top:14px;cursor:pointer"></div>
 
     <div id="v-live">
@@ -706,6 +723,64 @@ table.ret th,table.ret td{border-top:0}
       </div>
     </div>
 
+    <div id="v-settings" hidden style="max-width:860px">
+      <section>
+        <h2>التنبيهات والبريد</h2>
+        <div class="sg">
+          <label class="stog"><input type="checkbox" id="sInbox"><span>بريد لكل رسالة جديدة من نموذج التواصل</span></label>
+          <label class="stog"><input type="checkbox" id="sErr"><span>بريد لما يظهر خطأ برمجي جديد <small>(مرة بالساعة كحد أعلى)</small></span></label>
+          <label class="stog"><input type="checkbox" id="sWeekly"><span>التقرير الأسبوعي بالبريد</span></label>
+          <div class="row sgrow"><span>موعد التقرير</span><select id="sWday"><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select><select id="sHour"></select></div>
+        </div>
+      </section>
+      <section>
+        <h2>الموقع wamdarc.com</h2>
+        <div class="sg">
+          <label class="stog"><input type="checkbox" id="sCount"><span>عرض «مرة استخدم فيها الناس تطبيقاتنا» في الواجهة</span></label>
+          <label class="stog"><input type="checkbox" id="sBanner"><span>شريط إعلان أعلى الموقع</span></label>
+          <div id="sBannerBox" class="sgbox">
+            <input type="text" id="sBanAr" maxlength="160" placeholder="نص الإعلان بالعربي (مثال: سراج صار على Google Play 🎉)">
+            <input type="text" id="sBanEn" maxlength="160" dir="ltr" placeholder="English text (optional)">
+            <input type="text" id="sBanLink" dir="ltr" placeholder="https://… (اختياري)">
+          </div>
+          <h3 class="sgh">روابط المتاجر <small>اتركها فاضية ويظهر «قريبًا»</small></h3>
+          <div id="sStores" class="sstores"></div>
+        </div>
+      </section>
+      <section>
+        <h2>الأمان والدخول</h2>
+        <div class="sg">
+          <div class="row sgrow"><span>القفل التلقائي بعد عدم الاستخدام</span><select id="sIdle"><option value="10">10 دقائق</option><option value="30">30 دقيقة</option><option value="60">ساعة</option><option value="180">3 ساعات</option><option value="720">12 ساعة</option></select></div>
+          <p class="note">لا ينطبق على الأجهزة اللي اخترت فيها «تذكّرني».</p>
+          <h3 class="sgh">الأجهزة اللي دخلت اللوحة</h3>
+          <ul class="seclist" id="secSeen"><li class="note">يحمّل…</li></ul>
+          <h3 class="sgh">آخر محاولات الدخول</h3>
+          <ul class="seclist" id="secLog"></ul>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn2" id="secOut" style="color:var(--bad)">قفل كل الجلسات في كل الأجهزة</button><button class="btn2 ghost" id="secClear">مسح السجل</button></div>
+          <p class="note">«قفل كل الجلسات» يطلّع كل الأجهزة (حتى اللي فيها «تذكّرني») ويحتاج كل جهاز يدخل المفتاح من جديد. لو تشك إن أحد عرف المفتاح، غيّره من Cloudflare (ADMIN_KEY).</p>
+        </div>
+      </section>
+      <section>
+        <h2>البيانات والتنظيف</h2>
+        <div class="sg">
+          <h3 class="sgh">أجهزة اختبار Google المحتملة <small>نسخة Google Play، فُتحت مرة أو مرتين في أقل من نص ساعة ولا رجعت</small></h3>
+          <p id="robInfo" class="note">يحمّل…</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn2" id="robGo" hidden>استبعدها كلها من الإحصائيات</button><button class="btn2 ghost" id="robShow" hidden>عرض القائمة</button></div>
+          <ul class="seclist" id="robList" hidden></ul>
+          <h3 class="sgh">استبعاد أجهزتك <small>افتح التطبيق من جوالك، ثم اضغط «تحديث» وتلقاه أول القائمة</small></h3>
+          <div class="row"><button class="btn2 ghost" id="devRe">تحديث</button><span class="tiny" id="exInfo"></span></div>
+          <ul class="seclist" id="devList"></ul>
+          <h3 class="sgh">تنظيف</h3>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn2" data-clean="errs-done">حذف الأخطاء المحلولة</button>
+            <button class="btn2" data-clean="errs-all">حذف كل الأخطاء</button>
+            <button class="btn2" data-clean="inbox-done">حذف الرسائل اللي رديت عليها</button>
+          </div>
+          <p class="note">الاستبعاد والحذف ما يتراجع عنه. نزّل نسخة احتياطية من تبويب «السجل» قبلها إذا تبي.</p>
+        </div>
+      </section>
+      <div class="sbar"><button class="primary" id="sSave" style="margin:0;width:auto;padding:12px 26px">حفظ الإعدادات</button><div class="msg" id="sMsg"></div></div>
+    </div>
     <div id="v-logs" class="narrow" hidden>
       <section>
         <h2>النسخة الاحتياطية</h2>
@@ -810,9 +885,14 @@ table.ret th,table.ret td{border-top:0}
     if (!REM) localStorage.removeItem('wamd-admin');
     KEY = sessionStorage.getItem('wamd-admin') || (REM ? localStorage.getItem('wamd-admin') || '' : '');
   } catch (e) {}
-  function forget() { try { sessionStorage.removeItem('wamd-admin'); localStorage.removeItem('wamd-admin'); localStorage.removeItem('wamd-admin-rem'); } catch (e) {} }
-  /* قفل تلقائي بعد 30 دقيقة بدون أي حركة (لما ما يكون «تذكّرني» مفعّل) */
+  function forget() { try { sessionStorage.removeItem('wamd-admin'); localStorage.removeItem('wamd-admin'); localStorage.removeItem('wamd-admin-rem'); localStorage.removeItem('wamd-admin-epoch'); sessionStorage.removeItem('wamd-admin-epoch'); } catch (e) {} }
+  /* رقم الجلسة: لو ضغطت «قفل كل الجلسات» يتغيّر في الخادم، وكل جهاز معه رقم قديم يطلع */
+  var EPOCH = 0; try { EPOCH = +(sessionStorage.getItem('wamd-admin-epoch') || localStorage.getItem('wamd-admin-epoch') || 0); } catch (e) {}
+  function saveEpoch(e) { EPOCH = +e || 0; try { sessionStorage.setItem('wamd-admin-epoch', String(EPOCH)); if (REM) localStorage.setItem('wamd-admin-epoch', String(EPOCH)); } catch (x) {} }
+  /* قفل تلقائي بعد مدة بدون أي حركة (من الإعدادات، الافتراضي 30 دقيقة) لما ما يكون «تذكّرني» مفعّل */
   var IDLE = 30 * 60e3, lastAct = Date.now();
+  try { var idl = +localStorage.getItem('wamd-admin-idle'); if (idl >= 5) IDLE = idl * 60e3; } catch (e) {}
+  function setIdle(m) { m = +m || 30; IDLE = m * 60e3; try { localStorage.setItem('wamd-admin-idle', String(m)); } catch (e) {} }
   ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { addEventListener(ev, function () { lastAct = Date.now(); }, { passive: true }); });
   setInterval(function () { if (KEY && !REM && Date.now() - lastAct > IDLE) { forget(); location.reload(); } }, 30e3);
   var kind = 'news', data = { push: null, siraj: null, nabd: null, harf: null };
@@ -829,10 +909,11 @@ table.ret th,table.ret td{border-top:0}
   function show(el, cls, txt) { el.className = 'msg on ' + cls; el.textContent = txt; }
   function api(base, path, opt) {
     opt = opt || {};
-    opt.headers = Object.assign({ Authorization: 'Bearer ' + encodeURIComponent(KEY) }, opt.headers || {});
+    opt.headers = Object.assign({ Authorization: 'Bearer ' + encodeURIComponent(KEY) }, base === PUSH && EPOCH ? { 'X-Admin-Epoch': String(EPOCH) } : {}, opt.headers || {});
     return fetch(base + path, opt).then(function (r) {
       return r.text().then(function (t) {
         var j = {}; try { j = JSON.parse(t); } catch (e) { j = { error: 'http-' + r.status, detail: t.slice(0, 160) }; }
+        if (!r.ok && j.error === 'expired') { forget(); try { sessionStorage.setItem('wamd-admin-out', '1'); } catch (x) {} location.reload(); }
         if (!r.ok) { j.status = r.status; throw j; }
         return j;
       });
@@ -1074,7 +1155,7 @@ table.ret th,table.ret td{border-top:0}
   $('#onlyLive').onchange = function () { if (ST.j) drawFeed(ST.j, ST.j.now); };
   $('#csv').onclick = exportCSV;
   var statsTimer = null;
-  var TABS = ['live', 'home', 'apps', 'inbox', 'errors', 'releases', 'retention', 'manage', 'stats', 'notif', 'logs'];
+  var TABS = ['live', 'home', 'apps', 'inbox', 'errors', 'releases', 'retention', 'manage', 'stats', 'notif', 'logs', 'settings'];
   function showTab(t) {
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     TABS.forEach(function (v) { $('#v-' + v).hidden = t !== v; });
@@ -1082,6 +1163,7 @@ table.ret th,table.ret td{border-top:0}
     if (t === 'errors') loadErrs();
     if (t === 'releases') loadRel();
     if (t === 'retention') loadRet();
+    if (t === 'settings') loadSettings();
     if (t === 'live') loadLive();
     if (t === 'manage') openManage();
     if (t === 'notif') loadSched();
@@ -1138,6 +1220,79 @@ table.ret th,table.ret td{border-top:0}
     }, function (e) { show($('#bkMsg'), 'bad', errText(e)); }).then(function () { btn.disabled = false; });
   };
 
+
+  /* ---------- الإعدادات ---------- */
+  var SET = null, DAYN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  (function () { var h = ''; for (var i = 0; i < 24; i++) h += '<option value="' + i + '">' + (i === 0 ? '12 ليلاً' : i < 12 ? i + ' صباحاً' : i === 12 ? '12 ظهراً' : (i - 12) + ' مساءً') + '</option>'; $('#sHour').innerHTML = h; })();
+  function loadSettings() {
+    api(PUSH, '/admin/settings').then(function (st) {
+      SET = st;
+      $('#sInbox').checked = st.mail.inbox; $('#sErr').checked = st.mail.errors; $('#sWeekly').checked = st.mail.weekly;
+      $('#sWday').value = st.mail.wday; $('#sHour').value = st.mail.hour;
+      $('#sCount').checked = st.site.count; $('#sBanner').checked = st.site.banner.on;
+      $('#sBanAr').value = st.site.banner.ar || ''; $('#sBanEn').value = st.site.banner.en || ''; $('#sBanLink').value = st.site.banner.link || '';
+      $('#sBannerBox').hidden = !st.site.banner.on;
+      $('#sStores').innerHTML = APPS.map(function (a) { var x = st.site.stores[a.id] || {}; return '<div class="sst"><b><span class="dot" style="background:' + a.color + '"></span> ' + a.name + '</b><input type="url" data-st="' + a.id + '" data-k="ios" placeholder="App Store https://apps.apple.com/…" value="' + esc(x.ios || '') + '"><input type="url" data-st="' + a.id + '" data-k="play" placeholder="Google Play https://play.google.com/…" value="' + esc(x.play || '') + '"></div>'; }).join('');
+      $('#sIdle').value = String([10, 30, 60, 180, 720].indexOf(st.sec.idle) >= 0 ? st.sec.idle : 30);
+    }, function (e) { show($('#sMsg'), 'bad', errText(e)); });
+    loadSec(); loadDevs();
+  }
+  $('#sBanner').onchange = function () { $('#sBannerBox').hidden = !this.checked; };
+  $('#sSave').onclick = function () {
+    var stores = {}; document.querySelectorAll('#sStores input').forEach(function (i) { (stores[i.dataset.st] = stores[i.dataset.st] || {})[i.dataset.k] = i.value.trim(); });
+    var bad = Object.keys(stores).some(function (k) { return ['ios', 'play'].some(function (x) { var v = stores[k][x]; return v && !/^https:\/\/\S+$/.test(v); }); });
+    if (bad) { show($('#sMsg'), 'bad', 'روابط المتاجر لازم تبدأ بـ https://'); return; }
+    var link = $('#sBanLink').value.trim(); if (link && !/^https:\/\/\S+$/.test(link)) { show($('#sMsg'), 'bad', 'رابط الإعلان لازم يبدأ بـ https://'); return; }
+    if ($('#sBanner').checked && !$('#sBanAr').value.trim()) { show($('#sMsg'), 'bad', 'اكتب نص الإعلان بالعربي أو أطفِ الشريط.'); return; }
+    var body = { mail: { inbox: $('#sInbox').checked, errors: $('#sErr').checked, weekly: $('#sWeekly').checked, wday: +$('#sWday').value, hour: +$('#sHour').value },
+      site: { count: $('#sCount').checked, banner: { on: $('#sBanner').checked, ar: $('#sBanAr').value.trim(), en: $('#sBanEn').value.trim(), link: link }, stores: stores },
+      sec: { idle: +$('#sIdle').value } };
+    var btn = this; btn.disabled = true;
+    api(PUSH, '/admin/settings', { method: 'POST', body: JSON.stringify(body) }).then(function (st) {
+      SET = st; setIdle(st.sec.idle);
+      show($('#sMsg'), 'ok', '✓ انحفظت. التقرير: ' + DAYN[st.mail.wday] + ' ' + $('#sHour').selectedOptions[0].textContent + '. تغييرات الموقع تظهر خلال دقيقة.');
+    }, function (e) { show($('#sMsg'), 'bad', errText(e)); }).then(function () { btn.disabled = false; });
+  };
+  var CC = { SA: 'السعودية', AE: 'الإمارات', KW: 'الكويت', QA: 'قطر', BH: 'البحرين', OM: 'عُمان', US: 'أمريكا', GB: 'بريطانيا', DE: 'ألمانيا', NL: 'هولندا', FR: 'فرنسا' };
+  function loadSec() {
+    api(PUSH, '/admin/security').then(function (j) {
+      var now = Date.now();
+      $('#secSeen').innerHTML = (j.seen || []).map(function (r) { return '<li><b>' + esc(r.ua || 'جهاز') + '</b>' + (r.me ? '<span class="tagc">هذا الجهاز</span>' : '') + '<span class="tiny">' + esc(CC[r.country] || r.country || '') + '</span><span class="sp"></span><span class="tiny">آخر دخول ' + ago(r.last, now) + ' · أول مرة ' + ago(r.first, now) + '</span></li>'; }).join('') || '<li class="note">ما فيه سجل للحين.</li>';
+      $('#secLog').innerHTML = (j.log || []).slice(0, 15).map(function (r) { return '<li><span class="' + (r.ok ? 'okc' : 'badc') + '">' + (r.ok ? 'دخول' : 'مفتاح خاطئ') + '</span><span>' + esc(r.ua || '') + '</span><span class="tiny">' + esc(CC[r.country] || r.country || '') + ' · <span class="mono">' + esc(r.ip) + '</span></span><span class="sp"></span><span class="tiny">' + ago(r.t, now) + '</span></li>'; }).join('') || '<li class="note">ما فيه محاولات.</li>';
+    }, function (e) { $('#secSeen').innerHTML = '<li class="note">' + esc(errText(e)) + '</li>'; });
+  }
+  $('#secOut').onclick = function () {
+    if (!confirm('تطلّع كل الأجهزة من لوحة الإدارة؟ بتحتاج تدخل المفتاح من جديد في كل جهاز، حتى هذا.')) return;
+    api(PUSH, '/admin/settings', { method: 'POST', body: JSON.stringify({ sec: { logoutAll: true } }) }).then(function () { forget(); location.reload(); }, function (e) { show($('#sMsg'), 'bad', errText(e)); });
+  };
+  $('#secClear').onclick = function () { if (confirm('مسح سجل الدخول؟')) api(PUSH, '/admin/security/clear', { method: 'POST', body: '{}' }).then(loadSec); };
+  var DEVS = null, CHN3 = { web: 'ويب', pwa: 'الشاشة', apk: 'APK', play: 'Play', ios: 'iOS' }, PL3 = { ios: 'آيفون', android: 'أندرويد', desktop: 'كمبيوتر', other: 'جهاز' };
+  function loadDevs() {
+    api(PUSH, '/admin/devices').then(function (j) {
+      DEVS = j; var now = Date.now();
+      var rb = j.robots || [];
+      $('#robInfo').textContent = rb.length ? fmt(rb.length) + ' جهاز يطابق الوصف.' : 'ما فيه أجهزة تطابق الوصف. ممتاز.';
+      $('#robGo').hidden = $('#robShow').hidden = !rb.length;
+      $('#robList').innerHTML = rb.slice(0, 100).map(function (r) { return '<li><span class="dot" style="background:' + appColor(r.app) + '"></span>' + esc(appName(r.app)) + '<span class="tiny">' + esc(r.ver || '') + (r.build ? ' (' + esc(r.build) + ')' : '') + ' · Android ' + esc(r.osv || '') + '</span><span class="sp"></span><span class="tiny">' + fmt(r.opens) + ' فتح · ' + ago(r.first, now) + '</span></li>'; }).join('');
+      var ex = {}; (j.excluded || []).forEach(function (e) { ex[e.why] = (ex[e.why] || 0) + e.n; });
+      $('#exInfo').textContent = (ex.mine || ex.robot) ? 'المستبعد حتى الآن: ' + fmt(ex.mine || 0) + ' من أجهزتك · ' + fmt(ex.robot || 0) + ' جهاز اختبار' : '';
+      $('#devList').innerHTML = (j.recent || []).map(function (r, i) { return '<li><span class="dot" style="background:' + appColor(r.app) + '"></span><b>' + esc(appName(r.app)) + '</b><span class="tiny">' + esc(CHN3[r.ch] || r.ch) + ' · ' + esc(PL3[r.plat] || r.plat) + (r.osv ? ' ' + esc(r.osv) : '') + ' · ' + esc(r.ver || '') + '</span>' + (r.online ? '<span class="tagc" style="--c:#2E8B57">متصل الآن</span>' : '') + '<span class="sp"></span><span class="tiny">' + ago(r.last, now) + ' · ' + fmt(r.opens) + ' فتح</span><button class="btn2 ghost" data-i="' + i + '">استبعد</button></li>'; }).join('') || '<li class="note">ما فيه أجهزة.</li>';
+      $('#devList').querySelectorAll('button[data-i]').forEach(function (b) {
+        b.onclick = function () { var r = DEVS.recent[+b.dataset.i]; if (!confirm('تستبعد هذا الجهاز (' + appName(r.app) + ') من الإحصائيات وتحذف سجلّه؟')) return; excl([{ app: r.app, dev: r.dev }], 'mine'); };
+      });
+    }, function (e) { $('#robInfo').textContent = errText(e); });
+  }
+  function excl(list, why) { api(PUSH, '/admin/devices/exclude', { method: 'POST', body: JSON.stringify({ devs: list, why: why }) }).then(function (r) { show($('#sMsg'), 'ok', '✓ استبعدنا ' + fmt(r.n) + ' جهاز من الإحصائيات.'); loadDevs(); }, function (e) { show($('#sMsg'), 'bad', errText(e)); }); }
+  $('#robShow').onclick = function () { $('#robList').hidden = !$('#robList').hidden; };
+  $('#robGo').onclick = function () { var rb = (DEVS && DEVS.robots) || []; if (!rb.length || !confirm('تستبعد ' + rb.length + ' جهاز اختبار من كل الإحصائيات؟ ما يتراجع عنه.')) return; excl(rb.map(function (r) { return { app: r.app, dev: r.dev }; }), 'robot'); };
+  $('#devRe').onclick = loadDevs;
+  document.querySelectorAll('[data-clean]').forEach(function (b) {
+    b.onclick = function () {
+      if (!confirm(b.textContent + '؟ ما يتراجع عنه.')) return;
+      api(PUSH, '/admin/clean', { method: 'POST', body: JSON.stringify({ what: b.dataset.clean }) }).then(function (r) { show($('#sMsg'), 'ok', '✓ انحذف ' + fmt(r.n) + '.'); }, function (e) { show($('#sMsg'), 'bad', errText(e)); });
+    };
+  });
+  try { if (sessionStorage.getItem('wamd-admin-out')) { sessionStorage.removeItem('wamd-admin-out'); setTimeout(function () { show($('#loginMsg'), 'bad', 'تم تسجيل الخروج من كل الأجهزة. ادخل المفتاح من جديد.'); }, 50); } } catch (e) {}
   /* ---------- الاسترجاع اليدوي: يقرأ ملف النسخة ويرسله للخادم على دفعات صغيرة ---------- */
   var RS = null, RS_T = [['devices', 'الأجهزة'], ['days', 'السجلات اليومية'], ['pages', 'زيارات الصفحات'], ['hours', 'النشاط بالساعة'], ['inbox', 'الرسائل الواردة'], ['errs', 'الأخطاء'], ['messages', 'سجل الإشعارات']];
   function rsRows(j, t) {
@@ -1779,7 +1934,7 @@ table.ret th,table.ret td{border-top:0}
     if (!KEY) { show($('#loginMsg'), 'bad', 'اكتب مفتاح الإدارة أولاً.'); $('#key').focus(); return; }
     REM = !!$('#remember').checked;
     var b = $('#keyGo'); b.disabled = true; b.textContent = 'نتحقق من المفتاح…'; $('#loginMsg').className = 'msg';
-    load().then(function () {
+    api(PUSH, '/admin/epoch').then(function (e) { saveEpoch(e.epoch); setIdle(e.idle); }, function (e) { if (e && (e.error === 'unauthorized' || e.error === 'locked')) throw e; }).then(load).then(function () {
       tries = 0;
       try {
         sessionStorage.setItem('wamd-admin', KEY);
