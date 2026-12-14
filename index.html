@@ -662,7 +662,7 @@ table.ret th,table.ret td{border-top:0}
     <div id="v-stats" hidden>
       <div id="statsSetup" class="setup" hidden style="margin-top:14px"></div>
       <div class="toolbar">
-        <div class="seg" id="range"><button data-d="7">7 أيام</button><button data-d="30" class="on">30 يوم</button><button data-d="90">90 يوم</button></div>
+        <div class="seg" id="range"><button data-d="7">7 أيام</button><button data-d="30" class="on">30 يوم</button><button data-d="90">90 يوم</button><button data-d="0">منذ البداية</button></div>
         <div class="chips" id="appf"></div>
         <span class="sp"></span>
         <span id="updated" class="tiny"></span>
@@ -856,7 +856,7 @@ table.ret th,table.ret td{border-top:0}
   var fmt = function (n) { return Math.round(n || 0).toLocaleString('en-US'); };
   var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
   var ST = { days: 30, app: 'all', metric: 'n', j: null };
-  try { var sv = JSON.parse(localStorage.getItem('wamd-admin-st') || '{}'); if ([7, 30, 90].indexOf(sv.days) >= 0) ST.days = sv.days; if (sv.app) ST.app = sv.app; if (sv.metric) ST.metric = sv.metric; } catch (e) {}
+  try { var sv = JSON.parse(localStorage.getItem('wamd-admin-st') || '{}'); if ([7, 30, 90, 0].indexOf(sv.days) >= 0) ST.days = sv.days; if (sv.app) ST.app = sv.app; if (sv.metric) ST.metric = sv.metric; } catch (e) {}
   function saveST() { try { localStorage.setItem('wamd-admin-st', JSON.stringify({ days: ST.days, app: ST.app, metric: ST.metric })); } catch (e) {} }
   function ago(t, now) {
     var s = Math.max(0, Math.round((now - t) / 1000));
@@ -866,7 +866,9 @@ table.ret th,table.ret td{border-top:0}
     return 'قبل ' + Math.round(s / 86400) + ' يوم';
   }
   function byApp(list) { var o = {}; (list || []).forEach(function (r) { o[r.app] = r; }); return o; }
+  var ALLR = false;   // «منذ البداية» ما لها فترة سابقة للمقارنة
   function delta(cur, prev) {
+    if (ALLR) return '';
     if (!prev) return cur ? '<em class="up">جديد</em>' : '';
     var d = Math.round((cur - prev) / prev * 100);
     return '<em class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%</em>';
@@ -882,7 +884,7 @@ table.ret th,table.ret td{border-top:0}
   // توحيد شكل البيانات بين الخادمين
   function norm(j) {
     (j.active || []).forEach(function (r) { if (r.rng == null) r.rng = r.d30; });
-    j.days = j.days || 30; j.prev = j.prev || []; j.ret = j.ret || []; j.dow = j.dow || []; j.langs = j.langs || [];
+    j.days = j.days || 30; ALLR = !!j.all; if (j.all) j.prev = []; j.prev = j.prev || []; j.ret = j.ret || []; j.dow = j.dow || []; j.langs = j.langs || [];
     return j;
   }
   function inApp(id) { return ST.app === 'all' || ST.app === id; }
@@ -894,11 +896,11 @@ table.ret th,table.ret td{border-top:0}
     if (data.nabd) subsP.nabd = data.nabd.subs;
     var sel = SA.filter(function (a) { return inApp(a.id); }), selApps = sel.filter(function (a) { return a.id !== 'site'; });
     var sum = function (src, k, list) { return (list || sel).reduce(function (n, a) { return n + ((src[a.id] || {})[k] || 0); }, 0); };
-    var R = j.days, rl = { 7: '7 أيام', 30: '30 يوم', 90: '90 يوم' }[R] || R + ' يوم';
+    var R = j.days, rl = j.all ? 'منذ البداية (' + R + ' يوم)' : ({ 7: '7 أيام', 30: '30 يوم', 90: '90 يوم' }[R] || R + ' يوم');
     var newRange = 0; Object.keys(j.newByDay || {}).forEach(function (k) { if (inApp(k.split('|')[1])) newRange += j.newByDay[k]; });
     var back = sum(RT, 'back'), retN = sum(RT, 'n');
     // الفلاتر
-    document.querySelectorAll('#range button').forEach(function (b) { b.classList.toggle('on', +b.dataset.d === R); });
+    document.querySelectorAll('#range button').forEach(function (b) { b.classList.toggle('on', j.all ? +b.dataset.d === 0 : +b.dataset.d === R); });
     $('#appf').innerHTML = '<button data-a="all" class="' + (ST.app === 'all' ? 'on' : '') + '">الكل</button>' + SA.map(function (a) {
       return '<button data-a="' + a.id + '" class="' + (ST.app === a.id ? 'on' : '') + '"><i style="background:' + a.color + '"></i>' + a.name + '</button>';
     }).join('');
