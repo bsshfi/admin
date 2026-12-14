@@ -1125,6 +1125,7 @@ async function adminRoute(req, url, env) {
     return json({ ok: true });
   }
   if (p === '/admin/retention') return json(await retention(env));
+  if (p === '/admin/restore' && req.method === 'POST') { const r = await restore(env, b); return json(r, r.error ? 400 : 200); }
   if (p === '/admin/releases') return json(await releases(env, url.searchParams.get('fresh') === '1'));
   if (p === '/admin/info') return json({ mail: !!env.MAIL, reportTo: !!env.REPORT_TO, siraj: !!env.SIRAJ, nabd: !!env.NABD, now });
   // الإشعارات المجدولة
@@ -1178,6 +1179,41 @@ async function adminRoute(req, url, env) {
     return json({ items: (await env.DB.prepare('SELECT week, created, subject, sent, err FROM reports ORDER BY created DESC LIMIT 30').all()).results || [] });
   }
   return json({ error: 'not found' }, 404);
+}
+
+/* ---------- الاسترجاع اليدوي من ملف النسخة الاحتياطية ----------
+   اللوحة ترسل الملف على دفعات صغيرة: { table, rows }. الدمج ما يمسح شي:
+   الموجود يبقى، والناقص يرجع، والأرقام تاخذ الأكبر (مرات الفتح، آخر ظهور…). */
+const RESTORE = {
+  devices: { cols: ['app', 'dev', 'first', 'last', 'inst', 'plat', 'ver', 'lang', 'opens', 'ch', 'build', 'hb', 'away', 'osv'], key: ['app', 'dev'],
+    up: 'first = MIN(COALESCE(devices.first, excluded.first), COALESCE(excluded.first, devices.first)), last = MAX(COALESCE(devices.last, 0), COALESCE(excluded.last, 0)), opens = MAX(COALESCE(devices.opens, 0), COALESCE(excluded.opens, 0)), inst = MAX(COALESCE(devices.inst, 0), COALESCE(excluded.inst, 0)), plat = COALESCE(devices.plat, excluded.plat), ver = COALESCE(NULLIF(devices.ver, \'\'), excluded.ver), lang = COALESCE(devices.lang, excluded.lang), ch = COALESCE(devices.ch, excluded.ch), build = COALESCE(NULLIF(devices.build, \'\'), excluded.build), osv = COALESCE(devices.osv, excluded.osv)' },
+  days: { cols: ['day', 'app', 'dev', 'opens'], key: ['day', 'app', 'dev'], up: 'opens = MAX(COALESCE(days.opens, 0), COALESCE(excluded.opens, 0))' },
+  pages: { cols: ['day', 'path', 'n'], key: ['day', 'path'], up: 'n = MAX(COALESCE(pages.n, 0), COALESCE(excluded.n, 0))' },
+  hours: { cols: ['h', 'app', 'dev', 'ch'], key: ['h', 'app', 'dev'] },
+  errs: { cols: ['id', 'app', 'ver', 'ch', 'plat', 'msg', 'src', 'line', 'stack', 'n', 'devs', 'first', 'last', 'done'], key: ['id'], up: 'n = MAX(errs.n, excluded.n), devs = MAX(errs.devs, excluded.devs), first = MIN(errs.first, excluded.first), last = MAX(errs.last, excluded.last)' },
+  inbox: { cols: ['created', 'app', 'topic', 'name', 'email', 'body', 'lang', 'src', 'ip', 'seen', 'done'], dedupe: ['created', 'body'] },
+  messages: { cols: ['created', 'apps', 'body', 'total'], dedupe: ['created', 'body'] }
+};
+async function restore(env, b) {
+  const T = RESTORE[b.table], rows = Array.isArray(b.rows) ? b.rows : null;
+  if (!T || !rows) return { error: 'bad' };
+  if (rows.length > 200) return { error: 'too-many' };
+  const cols = T.cols, ph = cols.map(() => '?').join(', ');
+  let sql;
+  if (T.dedupe) sql = `INSERT INTO ${b.table} (${cols.join(', ')}) SELECT ${ph} WHERE NOT EXISTS (SELECT 1 FROM ${b.table} WHERE ${T.dedupe.map(c => c + ' IS ?').join(' AND ')})`;
+  else sql = `INSERT INTO ${b.table} (${cols.join(', ')}) VALUES (${ph}) ON CONFLICT(${T.key.join(', ')}) DO ${T.up ? 'UPDATE SET ' + T.up : 'NOTHING'}`;
+  const val = v => v === undefined ? null : (typeof v === 'object' && v !== null ? JSON.stringify(v) : v);
+  const stmts = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    if (T.key && T.key.some(k => r[k] == null || r[k] === '')) continue;
+    const a = cols.map(c => val(r[c]));
+    if (T.dedupe) T.dedupe.forEach(c => a.push(val(r[c])));
+    stmts.push(env.DB.prepare(sql).bind(...a));
+  }
+  if (!stmts.length) return { ok: true, n: 0 };
+  const res = await env.DB.batch(stmts);
+  return { ok: true, n: stmts.length, changed: res.reduce((x, r) => x + ((r.meta && r.meta.changes) || 0), 0) };
 }
 
 /* ---------- أرقام عامة للموقع (بدون أي تفاصيل أجهزة) ---------- */

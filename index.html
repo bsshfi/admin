@@ -474,6 +474,7 @@ table.ret td.rc span{font-size:11px;color:var(--muted)}
 table.ret td.na{color:var(--muted);text-align:center}
 table.ret{border-collapse:separate;border-spacing:4px}
 table.ret th,table.ret td{border-top:0}
+.rsbar{margin-top:12px;height:8px;border-radius:99px;background:var(--bg2);overflow:hidden}.rsbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7B4BF0,#FF8A2A);transition:width .3s}
 @media (max-width:720px){table.rel{font-size:12.5px}table.rel th,table.rel td{padding:10px 4px}.rtbl{overflow-x:auto}}
 </style>
 </head>
@@ -708,9 +709,16 @@ table.ret th,table.ret td{border-top:0}
     <div id="v-logs" class="narrow" hidden>
       <section>
         <h2>النسخة الاحتياطية</h2>
-        <p class="note" style="margin-top:0">السجلات والإحصائيات تنحفظ في Cloudflare بدون حذف تلقائي. ولزيادة الأمان نزّل نسخة على جهازك كل شهر: ملف واحد فيه الإحصائيات اليومية وكل الأجهزة (مجهولة) وكل الرسائل العامة لكل التطبيقات. ما فيه اشتراكات الإشعارات ولا أي محتوى عائلي.</p>
+        <p class="note" style="margin-top:0">السجلات والإحصائيات تنحفظ في Cloudflare بدون حذف تلقائي. ولزيادة الأمان نزّل نسخة على جهازك كل شهر: ملف واحد فيه الإحصائيات اليومية والنشاط بالساعة وكل الأجهزة (مجهولة) والرسائل الواردة والأخطاء وكل الرسائل العامة لكل التطبيقات. ما فيه اشتراكات الإشعارات ولا أي محتوى عائلي.</p>
         <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="primary" id="bkGo" style="margin:0;width:auto;padding:12px 22px">⤓ نزّل نسخة احتياطية كاملة</button><span class="tiny" id="bkLast"></span></div>
         <div class="msg" id="bkMsg"></div>
+        <h2 style="margin-top:22px">الاسترجاع من نسخة</h2>
+        <p class="note" style="margin-top:0">اختر ملف نسخة احتياطية نزّلته قبل. الاسترجاع <b>يدمج</b> ولا يمسح: اللي موجود يبقى، والناقص يرجع، والأرقام تاخذ الأكبر. فتقدر تسترجع نفس الملف أكثر من مرة بدون تكرار.</p>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap"><label class="btn2" style="cursor:pointer;padding:10px 18px;font-size:14px">⤒ اختر ملف النسخة<input type="file" id="rsFile" accept=".json,application/json" hidden></label><span class="tiny" id="rsInfo"></span></div>
+        <div id="rsPlan" hidden style="margin-top:12px"></div>
+        <div class="row" style="margin-top:12px"><button class="primary" id="rsGo" hidden style="margin:0;width:auto;padding:12px 22px">استرجع الآن</button></div>
+        <div class="rsbar" id="rsBar" hidden><i></i></div>
+        <div class="msg" id="rsMsg"></div>
       </section>
       <section>
         <h2>سجل الرسائل العامة<span class="sp"></span><span class="tiny" id="logCount"></span></h2>
@@ -1128,6 +1136,49 @@ table.ret th,table.ret td{border-top:0}
       show($('#bkMsg'), 'ok', '✓ نزلت النسخة (' + Math.round(txt.length / 1024) + ' KB): ' + fmt((st.devices || []).length) + ' جهاز · ' + fmt((st.days || []).length) + ' سجل يومي · ' + fmt((m.push || []).length + (m.siraj || []).length + (m.nabd || []).length) + ' رسالة. احفظها في iCloud أو Google Drive.');
       bkInfo();
     }, function (e) { show($('#bkMsg'), 'bad', errText(e)); }).then(function () { btn.disabled = false; });
+  };
+
+  /* ---------- الاسترجاع اليدوي: يقرأ ملف النسخة ويرسله للخادم على دفعات صغيرة ---------- */
+  var RS = null, RS_T = [['devices', 'الأجهزة'], ['days', 'السجلات اليومية'], ['pages', 'زيارات الصفحات'], ['hours', 'النشاط بالساعة'], ['inbox', 'الرسائل الواردة'], ['errs', 'الأخطاء'], ['messages', 'سجل الإشعارات']];
+  function rsRows(j, t) {
+    var st = j.stats || {};
+    if (t === 'messages') return (j.messages || {}).push || [];
+    if (t === 'inbox' || t === 'errs') return j[t] || [];
+    return st[t] || [];
+  }
+  $('#rsFile').onchange = function () {
+    var f = this.files && this.files[0]; $('#rsGo').hidden = true; $('#rsPlan').hidden = true; $('#rsMsg').className = 'msg';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var j; try { j = JSON.parse(rd.result); } catch (e) { show($('#rsMsg'), 'bad', 'الملف مو نسخة احتياطية صالحة.'); return; }
+      if (!j || j.kind !== 'wamdarc-admin-backup') { show($('#rsMsg'), 'bad', 'هذا الملف مو من نسخ لوحة ومض آرك.'); return; }
+      RS = j;
+      $('#rsInfo').textContent = f.name + ' · نسخة ' + new Date(j.created).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+      $('#rsPlan').innerHTML = '<table class="rel"><tbody>' + RS_T.map(function (t) { return '<tr><th>' + t[1] + '</th><td class="mono">' + fmt(rsRows(j, t[0]).length) + '</td></tr>'; }).join('') + '</tbody></table>';
+      $('#rsPlan').hidden = false; $('#rsGo').hidden = false;
+    };
+    rd.readAsText(f);
+  };
+  $('#rsGo').onclick = function () {
+    if (!RS || !confirm('تسترجع هذي النسخة وتدمجها مع البيانات الحالية؟ ما ينمسح شي.')) return;
+    var jobs = [], total = 0, done = 0, changed = 0, btn = $('#rsGo');
+    RS_T.forEach(function (t) { var rows = rsRows(RS, t[0]); for (var i = 0; i < rows.length; i += 100) jobs.push({ table: t[0], rows: rows.slice(i, i + 100) }); total += rows.length; });
+    if (!total) { show($('#rsMsg'), 'bad', 'الملف فاضي.'); return; }
+    btn.disabled = true; $('#rsFile').disabled = true; $('#rsBar').hidden = false;
+    var bar = $('#rsBar i'), k = 0;
+    (function next() {
+      if (k >= jobs.length) {
+        btn.disabled = false; $('#rsFile').disabled = false; bar.style.width = '100%';
+        show($('#rsMsg'), 'ok', '✓ خلص الاسترجاع: ' + fmt(total) + ' سجل، رجع منها أو تحدّث ' + fmt(changed) + '، والباقي كان موجود أصلاً.');
+        return;
+      }
+      var job = jobs[k++];
+      show($('#rsMsg'), 'ok', 'يسترجع ' + (RS_T.filter(function (t) { return t[0] === job.table; })[0] || [0, job.table])[1] + '… ' + fmt(done) + ' من ' + fmt(total));
+      api(PUSH, '/admin/restore', { method: 'POST', body: JSON.stringify(job) }).then(function (r) {
+        done += job.rows.length; changed += r.changed || 0; bar.style.width = Math.round(done / total * 100) + '%'; next();
+      }, function (e) { btn.disabled = false; $('#rsFile').disabled = false; show($('#rsMsg'), 'bad', 'توقف عند ' + fmt(done) + ' من ' + fmt(total) + ': ' + errText(e) + '. تقدر تعيد المحاولة بأمان.'); });
+    })();
   };
   bkInfo();
   try { var lt = localStorage.getItem('wamd-admin-tab'); if (TABS.indexOf(lt) >= 0) showTab(lt); } catch (e) {}
